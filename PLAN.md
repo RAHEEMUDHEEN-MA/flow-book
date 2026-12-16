@@ -47,7 +47,6 @@ Known problems, checked against the code on 16 Dec 2026. The Firebase ones go aw
 - No Storage rules are in the repo. Check who can read attachments.
 - Amounts are floating-point numbers (`parseFloat`).
 - The service worker uses `registerType: 'prompt'`, but nothing imports `virtual:pwa-register`, so nothing shows the prompt. A new version probably waits until every tab of the app is closed, so installed copies can stay on an old build.
-- `.vite/deps/` is committed to git.
 
 ## UI approach
 
@@ -141,7 +140,7 @@ Same strategy as BruGo AMS, decided by the owner. `main` is production: every pu
 
 ### Proposed order of work
 
-Small commits on `feature/quick-add`. Steps 1–6 need no server.
+Small commits on `dev` or a feature branch. Steps 1–6 need no server.
 
 Progress on 16 Dec 2026: steps 1, 2 and 4 are done. Step 5 is done except the bottom sheet (with step 6), the Books tab (with step 11), and asking for persistent storage and offering to install (with step 6, because entries are only on the phone until sign-in). Step 6 comes next, before step 3, so mistakes can be fixed. Nothing before step 8 needs Google keys; without `VITE_GOOGLE_CLIENT_ID` the app must work and simply not offer sign-in.
 
@@ -159,7 +158,7 @@ Assumed until the owner says otherwise: attachments are left out of Phase 1.
 10. Sync engine and its triggers.
 11. Books and More screens on the local store. Service worker: `autoUpdate`, `/api` excluded, update bar.
 12. Remove Firebase: `src/firebase/`, `src/lib/firebase-error-handler.ts`, the `firebase` and `react-firebase-hooks` packages, `firestore.rules`, `firestore.indexes.json`, the Firebase variables in `.env.example`, and the Firebase steps in `SETUP.md` and `DEPLOYMENT.md`.
-13. Dockerfile, the new deploy workflow, the VPS deploy script and the backup script. Check the "Done when" list.
+13. Dockerfile, the new deploy workflow, the VPS deploy script and the backup script. Check the "Done when" list. Once step 12 has removed the Firebase lint warnings, add `npm run lint` to the workflow.
 
 ### Done when
 
