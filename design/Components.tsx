@@ -54,6 +54,22 @@ export function Components(): ReactElement {
         <p className="live">{digits || 'empty'}</p>
         <Keypad digits={digits} onChange={setDigits} onSave={noop} ready={Boolean(Number(digits))} />
       </State>
+      <State name="key: default · pressed · focused; Save: pressed">
+        <div className="ui-pad">
+          <button type="button" className="ui-key">
+            7
+          </button>
+          <button type="button" className="ui-key" data-state="pressed">
+            8
+          </button>
+          <button type="button" className="ui-key" data-state="focus">
+            9
+          </button>
+          <button type="button" className="ui-key ui-key-save" data-ready data-state="pressed">
+            Save
+          </button>
+        </div>
+      </State>
       <State name="disabled">
         <Keypad digits="" onChange={noop} onSave={noop} ready={false} disabled />
       </State>
@@ -71,6 +87,12 @@ export function Components(): ReactElement {
           <Chip word="auto" amount="₹60" disabled />
           <Chip word="Other…" other />
           <Chip word="milk" />
+        </div>
+      </State>
+
+      <State name="chosen (with an amount)">
+        <div className="ui-chips">
+          <Chip word="chai" amount="₹12" aria-pressed />
         </div>
       </State>
 
