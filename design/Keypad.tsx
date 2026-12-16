@@ -63,7 +63,7 @@ export function Keypad(): ReactElement {
     <div className="screen">
       <section className="hero-area" aria-live="polite">
         <p className="caption">{digits ? (income ? 'Income' : 'Expense') : 'Spent today'}</p>
-        <p className="hero num" style={{ fontSize: fit(hero) }}>
+        <p className={`hero num ${digits && income ? 'income' : ''}`} style={{ fontSize: fit(hero) }}>
           {hero}
         </p>
         <p className="under">
@@ -77,7 +77,9 @@ export function Keypad(): ReactElement {
               </button>
             </>
           ) : m.logged ? (
-            <span className="logged appear">✓ Today’s logged</span>
+            <span className="logged appear">
+              <b>✓</b> Today’s logged
+            </span>
           ) : (
             'Type an amount, or tap a usual one'
           )}
