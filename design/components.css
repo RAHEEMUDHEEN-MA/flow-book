@@ -1,0 +1,12 @@
+/* Layout of the preview page only. */
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+main { max-width: 360px; margin: 0 auto; padding-bottom: var(--space-6); }
+h2 { margin: var(--space-6) var(--space-4) var(--space-2); font-size: var(--text-xl); }
+h3 { margin: var(--space-4) var(--space-4) var(--space-2); font-size: var(--text-s); font-weight: var(--weight-regular); color: var(--ink-2); }
+.state > .ui-chips, .state > .ui-pad, .pad { margin: 0 var(--space-3); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0 var(--space-4); }
+.live { margin: 0 var(--space-4) var(--space-2); }
+.ui-sheet .ui-chips { margin-bottom: var(--space-4); }
+.actions { display: flex; flex-direction: column; gap: var(--space-2); }
