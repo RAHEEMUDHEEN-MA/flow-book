@@ -19,6 +19,7 @@ Decided by the owner:
 - Follow the UI approach of `brugo_ams/brugo_ams_student`, because this is meant to be used as a mobile app.
 - Low-friction expense entry is the primary aim.
 - No Firebase data needs to be kept, so there is no migration. Firebase code and packages are removed in Phase 1.
+- Deploy the way BruGo AMS does: GitHub Actions on push to `main`. Day-to-day work on `dev` or a feature branch.
 
 Proposed, not yet confirmed: everything else below, including the phases, the API shape and the order of work.
 
@@ -28,14 +29,13 @@ Open questions, to ask the owner:
 2. Mostly UPI or cash? If mostly UPI, move SMS capture into Phase 1.
 3. Leave attachments out of Phase 1 and add them later? The new server has no file storage yet.
 4. Reuse the Google OAuth client ID that Firebase created, or make a new one?
-5. Does the VPS already run pm2 for the other apps, or should Flow Book use a systemd unit?
 
 ## Current state
 
 - React 18, TypeScript, Vite, Tailwind, vite-plugin-pwa. Firebase Auth, Firestore and Storage. No test runner.
 - All Firebase calls for data are in `src/firebase/`. Every page also imports `auth` and uses `react-firebase-hooks`, and components import types from `src/firebase/`.
 - Routes: `/`, `/book/:id`, `/book/:id/add`, `/profile`, `/login`.
-- `deploy.sh` and `deploy.ps1` build the app and force-push `dist` to a `production` branch. That covers static files only.
+- A push to `main` deploys through GitHub Actions (`DEPLOYMENT.md`). The old `production`-branch scripts were removed; the branch is no longer used.
 
 Known problems, checked against the code on 16 Dec 2026. The Firebase ones go away when Firebase is removed in Phase 1; they are kept here for the record:
 
@@ -131,10 +131,12 @@ Constraints and indexes: unique `entries (user_id, client_id)`, unique `books (u
 - Sync when the app opens, when it returns to the foreground and when the connection returns. Don't rely on the Background Sync API, which iOS Safari lacks.
 - Soft-delete entries so that deletes and Undo sync too.
 
-### Deployment (written in Phase 1, run only by the owner)
+### Deployment
 
-- Deploy: pull on the VPS, `npm ci && npm run build`, restart the service. The old `production`-branch scripts no longer cover the server.
-- One process, kept alive by a systemd unit or one pm2 entry (open question 5). Its own system user, its own database file, its own certificate. Don't change the other apps.
+Same strategy as BruGo AMS, decided by the owner. `main` is production: every push to it deploys through GitHub Actions, with no approval step. See `DEPLOYMENT.md`.
+
+- Now (static app): build, then rsync `dist/` to the VPS.
+- With the server (step 13): build a Docker image, push it to GitHub Container Registry tagged by commit, then SSH to the VPS and run a deploy script kept in `deploy/`. Keep the SQLite file in a host folder mounted into the container, so a deploy can't wipe it. Set a memory limit, cap container logs and remove old images.
 - Backups: a nightly `VACUUM INTO` copy of the database, sent off the VPS. Test a restore.
 
 ### Proposed order of work
@@ -143,7 +145,7 @@ Small commits on `feature/quick-add`. Steps 1–6 need no server.
 
 Progress on 16 Dec 2026: steps 1, 2 and 4 are done. Step 5 is done except the bottom sheet (with step 6), the Books tab (with step 11), and asking for persistent storage and offering to install (with step 6, because entries are only on the phone until sign-in). Step 6 comes next, before step 3, so mistakes can be fixed. Nothing before step 8 needs Google keys; without `VITE_GOOGLE_CLIENT_ID` the app must work and simply not offer sign-in.
 
-Assumed until the owner says otherwise: attachments are left out of Phase 1, and the server runs under systemd.
+Assumed until the owner says otherwise: attachments are left out of Phase 1.
 
 1. Add Vitest. Write the quick-add parser as a pure function, with tests.
 2. Money helpers (paise to display and back), with tests.
@@ -157,7 +159,7 @@ Assumed until the owner says otherwise: attachments are left out of Phase 1, and
 10. Sync engine and its triggers.
 11. Books and More screens on the local store. Service worker: `autoUpdate`, `/api` excluded, update bar.
 12. Remove Firebase: `src/firebase/`, `src/lib/firebase-error-handler.ts`, the `firebase` and `react-firebase-hooks` packages, `firestore.rules`, `firestore.indexes.json`, the Firebase variables in `.env.example`, and the Firebase steps in `SETUP.md` and `DEPLOYMENT.md`.
-13. Deploy script, systemd unit and backup script, written but not run. Check the "Done when" list.
+13. Dockerfile, the new deploy workflow, the VPS deploy script and the backup script. Check the "Done when" list.
 
 ### Done when
 
@@ -189,6 +191,6 @@ AI categorisation, receipt scanning, budgets, charts.
 ## Working rules
 
 - This repo is **public**. Never commit `.env` files, the SQLite database or its backups, Firebase service account keys, database exports or real SMS samples.
-- The VPS runs other apps. Give Flow Book its own process, system user, database file and certificate, and don't change the others. Don't run `vps-setup.sh` as it stands: it upgrades every system package.
+- The VPS runs other apps. Give Flow Book its own process, system user, database file and certificate, and don't change the others.
 - Don't delete Firebase data, push or deploy without asking the owner.
 - Work in small, reviewable commits on a branch.

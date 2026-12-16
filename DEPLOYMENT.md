@@ -1,346 +1,76 @@
-# Flow Book - Deployment Guide
+# Deploying Flow Book
 
-Complete guide for deploying Flow Book to your VPS server with automated deployment.
+A push to `main` deploys to production. GitHub Actions (`.github/workflows/deploy-vps.yml`) installs, tests and builds, then copies `dist/` to the VPS with rsync. There is no approval step. It can also be run by hand from the Actions tab.
 
-## 🎯 Overview
+Day-to-day work happens on `dev` or a feature branch.
 
-This setup allows you to deploy with a single command:
-```bash
-npm run deploy
-```
+The app is static files for now. When the server is added (PLAN.md), this changes to a Docker image.
 
-**How it works:**
-1. Builds your app locally (no build process on VPS)
-2. Pushes only the `dist` folder to a `production` branch
-3. VPS automatically pulls updates every 5 minutes
-4. Nginx serves the static files
+## One-time setup
 
----
+### 1. A deploy user and folder on the VPS
 
-## 📋 Prerequisites
-
-### On Your Local Machine
-- Git installed
-- Node.js and npm installed
-- This repository cloned
-
-### On Your VPS
-- Ubuntu/Debian Linux (or similar)
-- Root/sudo access
-- Public IP address or domain name
-
----
-
-## 🚀 Setup Instructions
-
-### Step 1: Prepare Your Repository
-
-1. **Push your code to GitHub/GitLab** (if not already done):
-   ```bash
-   git remote add origin https://github.com/YOUR_USERNAME/flow_book.git
-   git push -u origin main
-   ```
-
-2. **Update VPS setup script** - Edit `vps-setup.sh` and change:
-   ```bash
-   REPO_URL="https://github.com/YOUR_USERNAME/flow_book.git"
-   DOMAIN="your-domain.com"  # or your VPS IP address
-   ```
-
-### Step 2: Setup Your VPS
-
-1. **Upload the setup script to your VPS:**
-   ```bash
-   scp vps-setup.sh root@YOUR_VPS_IP:/root/
-   ```
-
-2. **SSH into your VPS:**
-   ```bash
-   ssh root@YOUR_VPS_IP
-   ```
-
-3. **Run the setup script:**
-   ```bash
-   chmod +x /root/vps-setup.sh
-   sudo bash /root/vps-setup.sh
-   ```
-
-   This will:
-   - ✅ Install Nginx web server
-   - ✅ Clone your repository (production branch)
-   - ✅ Configure Nginx to serve your app
-   - ✅ Set up auto-update every 5 minutes
-   - ✅ Enable gzip compression and caching
-
-### Step 3: Deploy Your App
-
-From your local machine, run:
+Use a user and SSH key that are only for Flow Book. `rsync --delete` removes anything in the target folder that is not in the build, so the folder must hold nothing else.
 
 ```bash
-npm run deploy
+sudo adduser --disabled-password --gecos "" flowbook-deploy
+sudo mkdir -p /var/www/flow-book-web
+sudo chown flowbook-deploy:flowbook-deploy /var/www/flow-book-web
+command -v rsync || sudo apt install rsync
 ```
 
-This will:
-1. Build your app (`npm run build`)
-2. Create/update the `production` branch
-3. Push only the `dist` folder to GitHub
-4. VPS will auto-pull within 5 minutes
-
----
-
-## 🔧 Configuration
-
-### Environment Variables
-
-Your VPS needs the Firebase configuration. Create `/var/www/flow-book/.env.production`:
+On your own machine, make a key and add the public half to that user's `~/.ssh/authorized_keys`:
 
 ```bash
-ssh root@YOUR_VPS_IP
-nano /var/www/flow-book/.env.production
+ssh-keygen -t ed25519 -f ~/.ssh/flowbook_deploy -N "" -C flow-book-deploy
 ```
 
-Add your Firebase config (copy from your local `.env` file):
-```env
-VITE_FIREBASE_API_KEY=your_api_key
-VITE_FIREBASE_AUTH_DOMAIN=your_auth_domain
-VITE_FIREBASE_PROJECT_ID=your_project_id
-VITE_FIREBASE_STORAGE_BUCKET=your_storage_bucket
-VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-VITE_FIREBASE_APP_ID=your_app_id
-```
+### 2. GitHub secrets
 
-> **Note:** Since we're building locally, environment variables are baked into the build. You don't need `.env` on the VPS unless you're building there.
+In this repository: Settings → Secrets and variables → Actions. Never put these values in a file here; the repository is public.
 
-### Custom Domain
+| Secret | Value |
+|---|---|
+| `VPS_HOST` | The server's address |
+| `VPS_USER` | `flowbook-deploy` |
+| `VPS_SSH_PRIVATE_KEY` | The whole contents of `~/.ssh/flowbook_deploy` |
+| `VPS_SSH_KNOWN_HOSTS` | Output of `ssh-keyscan <server address>`, checked against the server's own key |
 
-If you have a domain, update the Nginx config:
+### 3. nginx
 
-```bash
-sudo nano /etc/nginx/sites-available/flow-book
-```
+Add a server block for the app's domain. Don't change the other sites.
 
-Change `server_name` to your domain:
 ```nginx
-server_name yourdomain.com www.yourdomain.com;
-```
+server {
+    listen 80;
+    server_name <your-domain>;
+    root /var/www/flow-book-web;
+    index index.html;
 
-Restart Nginx:
-```bash
-sudo systemctl restart nginx
-```
-
-### SSL/HTTPS Setup
-
-Install Certbot for free SSL:
-
-```bash
-sudo apt install certbot python3-certbot-nginx
-sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
-```
-
-Certbot will automatically configure HTTPS and set up auto-renewal.
-
----
-
-## 📝 Usage
-
-### Deploy New Changes
-
-```bash
-npm run deploy
-```
-
-Your VPS will automatically pull the changes within 5 minutes.
-
-### Manual Update on VPS
-
-If you want immediate update:
-
-```bash
-ssh root@YOUR_VPS_IP
-sudo /var/www/flow-book/update.sh
-```
-
-### Check Deployment Status
-
-```bash
-# Check auto-update timer
-systemctl status flow-book-update.timer
-
-# View update logs
-journalctl -u flow-book-update.service -f
-
-# Check Nginx status
-systemctl status nginx
-
-# View website access logs
-tail -f /var/log/nginx/access.log
-```
-
----
-
-## 🔍 Troubleshooting
-
-### Deployment script fails
-
-**Error: "Not a git repository"**
-- Make sure you're in the project directory
-- Run `git init` if needed
-
-**Error: "Build directory not found"**
-- Check if `npm run build` completes successfully
-- Verify `dist` folder exists after build
-
-### VPS not updating
-
-**Check if timer is running:**
-```bash
-systemctl status flow-book-update.timer
-```
-
-**Manually trigger update:**
-```bash
-sudo systemctl start flow-book-update.service
-```
-
-**Check Git status:**
-```bash
-cd /var/www/flow-book
-git status
-git log -1
-```
-
-### Website not loading
-
-**Check Nginx status:**
-```bash
-systemctl status nginx
-nginx -t  # Test configuration
-```
-
-**Check Nginx error logs:**
-```bash
-tail -f /var/log/nginx/error.log
-```
-
-**Verify files exist:**
-```bash
-ls -la /var/www/flow-book/
-```
-
-### 404 errors on routes
-
-This is a React Router issue. Make sure your Nginx config has:
-```nginx
-location / {
-    try_files $uri $uri/ /index.html;
+    # Only the hashed files in /assets may be cached for long; sw.js and index.html must be rechecked.
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri $uri/ /index.html;
+    }
 }
 ```
 
----
+Then `sudo nginx -t && sudo systemctl reload nginx`, and add HTTPS with `sudo certbot --nginx -d <your-domain>`. The app needs HTTPS to install and work offline.
 
-## 🎨 Customization
+### 4. Switch off the old auto-pull
 
-### Change Update Frequency
-
-Edit the timer (default is 5 minutes):
+If the earlier setup is running, it still serves the old app from the `production` branch. After the new site works:
 
 ```bash
-sudo nano /etc/systemd/system/flow-book-update.timer
+systemctl list-timers flow-book-update.timer
+sudo systemctl disable --now flow-book-update.timer
 ```
 
-Change `OnUnitActiveSec=5min` to your preferred interval (e.g., `10min`, `1h`).
+Point the domain at the new server block and remove the old one. The `production` branch is no longer used.
 
-Reload:
-```bash
-sudo systemctl daemon-reload
-sudo systemctl restart flow-book-update.timer
-```
+## Rolling back
 
-### Disable Auto-Update
-
-```bash
-sudo systemctl stop flow-book-update.timer
-sudo systemctl disable flow-book-update.timer
-```
-
-Update manually with:
-```bash
-sudo /var/www/flow-book/update.sh
-```
-
----
-
-## 📊 Architecture
-
-```
-┌─────────────────┐
-│ Your Computer   │
-│                 │
-│ npm run deploy  │
-└────────┬────────┘
-         │
-         │ 1. Build locally
-         │ 2. Push to GitHub
-         ▼
-┌─────────────────┐
-│ GitHub          │
-│                 │
-│ production      │
-│ branch          │
-└────────┬────────┘
-         │
-         │ 3. VPS pulls every 5min
-         ▼
-┌─────────────────┐
-│ VPS Server      │
-│                 │
-│ Nginx serves    │
-│ static files    │
-└─────────────────┘
-```
-
----
-
-## 🔐 Security Best Practices
-
-1. **Use SSH keys** instead of passwords
-2. **Enable firewall:**
-   ```bash
-   sudo ufw allow 22    # SSH
-   sudo ufw allow 80    # HTTP
-   sudo ufw allow 443   # HTTPS
-   sudo ufw enable
-   ```
-
-3. **Keep system updated:**
-   ```bash
-   sudo apt update && sudo apt upgrade -y
-   ```
-
-4. **Use HTTPS** with Let's Encrypt (free)
-
-5. **Never commit `.env` files** to Git
-
----
-
-## 📞 Support
-
-If you encounter issues:
-
-1. Check the troubleshooting section above
-2. Review Nginx logs: `/var/log/nginx/error.log`
-3. Check systemd logs: `journalctl -u flow-book-update.service`
-
----
-
-## 📄 Files Created
-
-- `deploy.sh` - Bash deployment script (Linux/Mac)
-- `deploy.ps1` - PowerShell deployment script (Windows)
-- `vps-setup.sh` - VPS initial setup script
-- `DEPLOYMENT.md` - This documentation
-
----
-
-**Happy Deploying! 🚀**
+Revert the commit on `main` and push; the workflow deploys the earlier version.

@@ -9,8 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "deploy": "powershell -ExecutionPolicy Bypass -File ./deploy.ps1"
+    "test:watch": "vitest"
   },
   "dependencies": {
     "date-fns": "^2.30.0",
