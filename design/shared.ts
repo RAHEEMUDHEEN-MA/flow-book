@@ -24,7 +24,7 @@ const STARTER: Record<string, string> = {
   rent: 'Home', recharge: 'Bills', electricity: 'Bills', wifi: 'Bills', salary: 'Salary',
 };
 
-const categoryOf = (what: string) => what.toLowerCase().split(/\s+/).map((w) => STARTER[w]).find(Boolean) ?? '';
+export const categoryOf = (what: string) => what.toLowerCase().split(/\s+/).map((w) => STARTER[w]).find(Boolean) ?? '';
 
 const MOCK: Item[] = [
   { id: 1, what: 'bus', paise: 4000, income: false, category: 'Travel', time: '9:10 am' },
@@ -52,13 +52,16 @@ export const useMock = () => {
   const [error, setError] = useState('');
   const next = useRef(10);
   const input = useRef<HTMLInputElement>(null);
+  const restore = useRef('');
 
   const reading = useMemo(() => {
     const r = parseQuickAdd(text);
     return r.ok ? { paise: r.amountPaise, what: r.description, income: r.type === 'income', category: categoryOf(r.description) } : null;
   }, [text]);
 
-  const add = (entry: Pick<Item, 'what' | 'paise' | 'income' | 'category'>) => {
+  /** `typed` comes back into the input on Undo, so a typo takes one character to fix. */
+  const add = (entry: Pick<Item, 'what' | 'paise' | 'income' | 'category'>, typed = '') => {
+    restore.current = typed;
     const id = ++next.current;
     const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' }).format(Date.now());
     setItems((list) => [...list, { ...entry, id, time }]);
@@ -86,12 +89,14 @@ export const useMock = () => {
         setError('Add an amount, like 120 chai');
         return;
       }
-      add(reading);
+      add(reading, text);
       setText('');
       input.current?.focus();
     },
     chip: (c: (typeof CHIPS)[number]) => add({ ...c, income: false, category: categoryOf(c.what) }),
+    add,
     undo: () => {
+      setText(restore.current);
       setItems((list) => list.filter((i) => i.id !== fresh));
       setFresh(null);
     },
@@ -127,11 +132,19 @@ export const useRoll = (value: number): number => {
  * Keeps the dock above the keyboard. Android resizes the page (see the viewport meta); iPhone does not, so the
  * covered height is measured and given to CSS as --keyboard.
  */
-export const useKeyboard = () => {
+export const useKeyboard = (): boolean => {
+  const [open, setOpen] = useState(false);
   useLayoutEffect(() => {
     const view = window.visualViewport;
     if (!view) return undefined;
+    let tallest = 0;
+    let width = 0;
     const update = () => {
+      // The tallest the page has been at this width; much shorter than that means a keyboard is up.
+      if (window.innerWidth !== width) [width, tallest] = [window.innerWidth, 0];
+      const height = view.height * view.scale;
+      tallest = Math.max(tallest, height);
+      setOpen(tallest - height > 150);
       const covered = Math.max(0, window.innerHeight - view.height - view.offsetTop);
       document.documentElement.style.setProperty('--keyboard', `${Math.round(covered)}px`);
     };
@@ -143,4 +156,5 @@ export const useKeyboard = () => {
       view.removeEventListener('scroll', update);
     };
   }, []);
+  return open;
 };
