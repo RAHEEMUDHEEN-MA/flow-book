@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.json" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#14b8a6" />
   <meta name="description" content="Personal finance tracking PWA" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -17,31 +17,16 @@
   <meta name="apple-mobile-web-app-title" content="FlowBook" />
   <title>Flow Book</title>
   <script>
-
-    (function () {
-      try {
-        const savedMode = localStorage.getItem('darkMode');
-        const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-        if (savedMode === 'true') {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
-      } catch (e) {
-        console.error('Error checking dark mode preference', e);
-      }
-    })();
+    // Light / dark chosen under More, applied before the first paint (src/app/themePref.ts)
+    try {
+      var t = localStorage.getItem('flowbook.theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
   </script>
   <style>
     /* Critical CSS to prevent white flash in dark mode */
-    html.dark,
-    html.dark body {
-      background-color: #111827;
-      /* gray-900 */
-      color: #f9fafb;
-      /* gray-50 */
-    }
+    @media (prefers-color-scheme: dark) { html:not([data-theme='light']) { background: #0e1014; } }
+    html[data-theme='dark'] { background: #0e1014; }
   </style>
 </head>
 

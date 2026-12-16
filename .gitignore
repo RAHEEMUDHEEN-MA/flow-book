@@ -32,3 +32,6 @@ dist-ssr
 # Deployment (these files are for local use only)
 # The production branch will have its own .gitignore
 
+
+# Vite dev server cache
+.vite/
