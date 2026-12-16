@@ -54,3 +54,39 @@ describe('store', () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('store: editing, word memory and books', () => {
+  it('edits an entry, and later entries get the tag it was given', async () => {
+    const first = await store.addEntry(chai);
+    await store.updateEntry(first.clientId, { tags: ['food'], amountPaise: 1500 });
+    const next = await store.addEntry(chai);
+    expect(next.tags).toEqual(['food']);
+    const list = await store.listEntries();
+    expect(list.find((e) => e.clientId === first.clientId)).toMatchObject({ amountPaise: 1500, tags: ['food'] });
+  });
+
+  it('restores a deleted entry', async () => {
+    const entry = await store.addEntry(chai);
+    await store.deleteEntry(entry.clientId);
+    await store.restoreEntry(entry.clientId);
+    expect(await store.listEntries()).toHaveLength(1);
+  });
+
+  it('deletes a book with its entries, but not the quick-add book', async () => {
+    const personal = await store.defaultBookId();
+    const trip = await store.addBook('Trip');
+    const entry = await store.addEntry(chai);
+    await store.updateEntry(entry.clientId, { bookId: trip });
+    expect(await store.deleteBook(personal)).toBe(false);
+    expect(await store.deleteBook(trip)).toBe(true);
+    expect(await store.listEntries()).toEqual([]);
+    expect((await store.listBooks()).map((b) => b.name)).toEqual(['Personal']);
+  });
+
+  it('folds its own default book into the account’s', async () => {
+    await store.addEntry(chai);
+    await store.adoptDefaultBook('account-book');
+    expect((await store.listEntries())[0]!.bookId).toBe('account-book');
+    expect((await store.listOutbox()).map((r) => r.table)).toEqual(['entries']);
+  });
+});

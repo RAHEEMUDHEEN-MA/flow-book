@@ -16,3 +16,11 @@ export const dayLabel = (ms: number, now: number): string => {
 };
 
 export const timeLabel = (ms: number): string => timeFormat.format(ms);
+
+// India has no daylight saving, so a fixed offset turns <input type="datetime-local"> text into a moment and back.
+const OFFSET = '+05:30';
+const OFFSET_MS = 5.5 * 3_600_000;
+
+export const toDateInput = (ms: number): string => new Date(ms + OFFSET_MS).toISOString().slice(0, 16);
+
+export const fromDateInput = (value: string): number => Date.parse(`${value}:00${OFFSET}`);

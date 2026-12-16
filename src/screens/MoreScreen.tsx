@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { useThemePref, type ThemePref } from '../app/themePref';
+import { InstallCard } from '../components/InstallCard';
 
 const THEMES: Array<{ value: ThemePref; label: string }> = [
   { value: 'system', label: 'Phone' },
@@ -22,6 +23,7 @@ export function MoreScreen(): ReactElement {
           ))}
         </div>
       </div>
+      <InstallCard always />
       <p className="small muted">Your entries are saved on this phone only. Sign-in to back them up is not built yet.</p>
     </main>
   );
