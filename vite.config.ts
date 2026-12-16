@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -6,6 +8,18 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   // In development the API runs on its own port (npm run dev:server).
   server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
+  // The redesign's preview pages (mock data) go out with the app, at /design/, so they can be reviewed from a phone
+  // anywhere. Remove this, and the two `design` lines below, once the redesign is in the app.
+  build: {
+    rollupOptions: {
+      input: [
+        resolve(__dirname, 'index.html'),
+        ...readdirSync(resolve(__dirname, 'design'))
+          .filter((f) => f.endsWith('.html'))
+          .map((f) => resolve(__dirname, 'design', f)),
+      ],
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -53,8 +67,9 @@ export default defineConfig({
       },
       workbox: {
         // /api is the server's, never the app's page.
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/design\//],
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globIgnores: ['design/**'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
