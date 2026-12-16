@@ -141,7 +141,7 @@ Constraints and indexes: unique `entries (user_id, client_id)`, unique `books (u
 
 Small commits on `feature/quick-add`. Steps 1–6 need no server.
 
-Progress on 16 Dec 2026: steps 1, 2, 4 and 5 are done. Step 3 was moved after the screen so the app could be seen sooner. Nothing before step 8 needs Google keys; without `VITE_GOOGLE_CLIENT_ID` the app must work and simply not offer sign-in.
+Progress on 16 Dec 2026: steps 1, 2 and 4 are done. Step 5 is done except the bottom sheet (with step 6), the Books tab (with step 11), and asking for persistent storage and offering to install (with step 6, because entries are only on the phone until sign-in). Step 6 comes next, before step 3, so mistakes can be fixed. Nothing before step 8 needs Google keys; without `VITE_GOOGLE_CLIENT_ID` the app must work and simply not offer sign-in.
 
 Assumed until the owner says otherwise: attachments are left out of Phase 1, and the server runs under systemd.
 
