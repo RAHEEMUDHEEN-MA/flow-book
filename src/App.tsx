@@ -1,68 +1,53 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { useAuthState } from 'react-firebase-hooks/auth';
-import { auth } from './firebase/config';
-import { LoginPage } from './pages/LoginPage';
-import { BooksPage } from './pages/BooksPage';
-import { BookDetailPage } from './pages/BookDetailPage';
-import { AddEntryPage } from './pages/AddEntryPage';
-import { UserProfile } from './pages/UserProfile';
+// The shell: top bar, the screen for the URL hash, bottom tabs. Hash routes keep the phone's Back button working.
+// The older Firebase pages are not routed any more; Firebase is removed later (PLAN.md).
 
-const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
-  const [user, loading] = useAuthState(auth);
+import { useEffect, useState, type ReactElement } from 'react';
+import { Icon, type IconName } from './app/icons';
+import { HomeScreen } from './screens/HomeScreen';
+import { MoreScreen } from './screens/MoreScreen';
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <div className="text-gray-500 dark:text-gray-400">Loading...</div>
-      </div>
-    );
-  }
+type Route = '' | 'more';
 
-  return user ? <>{children}</> : <Navigate to="/login" />;
-};
+const readRoute = (): Route => (window.location.hash.replace(/^#\/?/, '') === 'more' ? 'more' : '');
 
-function App() {
+const TABS: Array<{ route: Route; label: string; icon: IconName }> = [
+  { route: '', label: 'Home', icon: 'home' },
+  { route: 'more', label: 'More', icon: 'more' },
+];
+
+function App(): ReactElement {
+  const [route, setRoute] = useState<Route>(readRoute);
+
+  useEffect(() => {
+    const onHash = () => {
+      setRoute(readRoute());
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route
-          path="/"
-          element={
-            <PrivateRoute>
-              <BooksPage />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/book/:id"
-          element={
-            <PrivateRoute>
-              <BookDetailPage />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/book/:id/add"
-          element={
-            <PrivateRoute>
-              <AddEntryPage />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/profile"
-          element={
-            <PrivateRoute>
-              <UserProfile />
-            </PrivateRoute>
-          }
-        />
-        <Route path="*" element={<Navigate to="/" />} />
-      </Routes>
-    </BrowserRouter>
+    <div className="app">
+      <header className="topbar">
+        <img className="logo" src="/pwa-96x96.png" alt="" />
+        <div className="title">Flow Book</div>
+      </header>
+      {route === 'more' ? <MoreScreen /> : <HomeScreen />}
+      <nav className="tabbar" aria-label="Sections">
+        <div className="tabbar-inner">
+          {TABS.map((t) => (
+            <a key={t.label} className="tab" href={t.route ? `#/${t.route}` : '#'} aria-current={route === t.route ? 'page' : undefined}>
+              <span className="tab-icon">
+                <Icon name={t.icon} size={22} />
+              </span>
+              {t.label}
+            </a>
+          ))}
+        </div>
+      </nav>
+    </div>
   );
 }
 
 export default App;
-
