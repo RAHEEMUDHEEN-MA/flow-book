@@ -9,15 +9,15 @@ export function Recent({ items, fresh, onUndo }: { items: Item[]; fresh: number 
       {[...items].reverse().map((i) => (
         <li key={i.id} className={`item ${i.id === fresh ? 'arrive' : ''}`}>
           <span className="grow">
-            <span className="what">{i.what || 'Expense'}</span>
-            <span className="meta">{[i.income ? 'Income' : null, i.category, i.time].filter(Boolean).join(' · ')}</span>
+            <span className="what">{i.what || (i.income ? 'Income' : 'Expense')}</span>
+            <span className="meta">{[i.income && i.what ? 'Income' : null, i.category, i.time].filter(Boolean).join(' · ')}</span>
           </span>
           {i.id === fresh && (
             <button className="undo press" onClick={onUndo}>
               Undo
             </button>
           )}
-          <span className="amt num">
+          <span className={`amt num ${i.income ? 'income' : ''}`}>
             {i.income ? '+' : ''}
             {formatPaise(i.paise)}
           </span>

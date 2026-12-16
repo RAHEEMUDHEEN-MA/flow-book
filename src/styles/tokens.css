@@ -1,0 +1,88 @@
+/* Flow Book design tokens. About nine tenths of any screen is neutral; each colour has one job.
+   The two dark blocks must stay equal (tokens.test.ts checks them, and the contrast of every pair). */
+
+:root {
+  /* Neutrals */
+  --bg: #ffffff;         /* the page */
+  --surface: #f1f1f4;    /* keys, chips, sheets: a soft fill */
+  --ink: #111116;        /* words and amounts; an expense is just ink */
+  --ink-2: #55555f;      /* secondary text */
+  --line: #e5e5ea;       /* dividers; decoration only */
+  --edge: #83838e;       /* the edge of a control, 3:1 against the page */
+  /* The one accent: what you can act on */
+  --accent: #4338ca;     /* primary button, links such as Undo, focus ring, selected tab */
+  --on-accent: #ffffff;
+  /* Meanings */
+  --income: #0a6b38;     /* money in, always with "+" */
+  --danger: #b3232f;     /* errors and deleting, nothing else */
+  --danger-soft: #fdecee;
+  --scrim: rgb(0 0 0 / 0.42);
+  color-scheme: light;
+
+  /* Type: the phone's own font, so nothing is downloaded and Malayalam works */
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Malayalam', Arial, sans-serif;
+  --text-s: 0.8125rem;   /* times, categories */
+  --text-m: 1rem;        /* body, buttons */
+  --text-l: 1.25rem;     /* amounts in rows */
+  --text-xl: 1.5rem;     /* keypad digits, sheet titles */
+  --text-hero: 5rem;     /* the amount: the largest thing on screen; long ones shrink to fit */
+  --weight-regular: 500;
+  --weight-strong: 650;
+  --weight-heavy: 800;
+
+  /* Spacing, on a 4px step */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --tap: 44px;           /* smallest touch target */
+  --control: 52px;       /* keys, word buttons, inputs */
+
+  /* Radius */
+  --radius-s: 8px;
+  --radius-m: 14px;      /* keys, buttons, inputs */
+  --radius-l: 24px;      /* sheets */
+  --radius-full: 999px;
+
+  /* Motion: transform and opacity only */
+  --dur-press: 150ms;
+  --dur-enter: 200ms;    /* a row arriving, the tick */
+  --dur-sheet: 240ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0d0d11;
+    --surface: #1c1c23;
+    --ink: #f4f4f7;
+    --ink-2: #a8a8b5;
+    --line: #26262e;
+    --edge: #6f6f7e;
+    --accent: #a5b4fc;
+    --on-accent: #17134a;
+    --income: #5fd598;
+    --danger: #ff9aa2;
+    --danger-soft: #311519;
+    --scrim: rgb(0 0 0 / 0.6);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #0d0d11;
+  --surface: #1c1c23;
+  --ink: #f4f4f7;
+  --ink-2: #a8a8b5;
+  --line: #26262e;
+  --edge: #6f6f7e;
+  --accent: #a5b4fc;
+  --on-accent: #17134a;
+  --income: #5fd598;
+  --danger: #ff9aa2;
+  --danger-soft: #311519;
+  --scrim: rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
