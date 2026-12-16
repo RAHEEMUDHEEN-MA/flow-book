@@ -72,7 +72,7 @@
 
 /* Pressed: a colour change as well as the shrink, which a thumb hides. Last, so it wins over each kind's fill. */
 .ui-key:active:not(:disabled), .ui-chip:active:not(:disabled), .ui-btn-quiet:active:not(:disabled),
-.ui-key[data-state='pressed'], .ui-chip[data-state='pressed'], .ui-btn-quiet[data-state='pressed'] { background: color-mix(in srgb, var(--accent) 24%, var(--surface)); }
+.ui-key[data-state='pressed'], .ui-chip[data-state='pressed'], .ui-btn-quiet[data-state='pressed'] { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
 .ui-btn-primary:active:not(:disabled), .ui-btn-danger:active:not(:disabled), .ui-btn-link:active:not(:disabled), .ui-key-save[data-ready]:active, .ui-chip[aria-pressed='true']:active,
 .ui-btn-primary[data-state='pressed'], .ui-btn-danger[data-state='pressed'], .ui-btn-link[data-state='pressed'], .ui-key-save[data-ready][data-state='pressed'] { opacity: 0.7; }
 .ui-key-save[data-ready]:active, .ui-key-save[data-ready][data-state='pressed'], .ui-chip[aria-pressed='true']:active { background: var(--accent); }
