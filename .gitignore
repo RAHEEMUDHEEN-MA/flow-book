@@ -35,3 +35,10 @@ dist-ssr
 
 # Vite dev server cache
 .vite/
+
+# Server build and local database
+dist-server
+data/
+*.db
+*.db-wal
+*.db-shm

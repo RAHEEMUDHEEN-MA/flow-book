@@ -28,25 +28,22 @@ Open questions, to ask the owner:
 1. Android or iPhone? This decides how SMS capture works.
 2. Mostly UPI or cash? If mostly UPI, move SMS capture into Phase 1.
 3. Leave attachments out of Phase 1 and add them later? The new server has no file storage yet.
-4. Reuse the Google OAuth client ID that Firebase created, or make a new one?
+4. Create a new Google Web OAuth client (not Firebase's, which goes when that project is shut down). Steps in `deploy/README.md`.
 
 ## Current state
 
-- React 18, TypeScript, Vite, Tailwind, vite-plugin-pwa. Firebase Auth, Firestore and Storage. No test runner.
-- All Firebase calls for data are in `src/firebase/`. Every page also imports `auth` and uses `react-firebase-hooks`, and components import types from `src/firebase/`.
-- Routes: `/`, `/book/:id`, `/book/:id/add`, `/profile`, `/login`.
-- A push to `main` deploys through GitHub Actions (`DEPLOYMENT.md`). The old `production`-branch scripts were removed; the branch is no longer used.
+On 16 Dec 2026:
 
-Known problems, checked against the code on 16 Dec 2026. The Firebase ones go away when Firebase is removed in Phase 1; they are kept here for the record:
+- Live at flowbook.brugobyte.com: quick add only, as static files.
+- Built on `dev`, not yet live: editing, word memory, books, the server, sign-in and sync, Docker packaging. See "Proposed order of work".
+- React 18, TypeScript, Vite, vite-plugin-pwa, plain CSS. Entries in IndexedDB. Server in `server/` with Fastify and SQLite. Tests with Vitest (`npm test`).
+- Firebase, Tailwind and the router have been removed.
 
-- `getEntriesByBook` and `deleteEntriesByBook` filter only by `bookId`, but `firestore.rules` requires a matching `ownerUid`. Firestore rules are not filters, so with those rules deployed these queries should be rejected. If the live app works, the deployed rules are looser than the repo's: check them.
-- `createEntry` awaits each tag write and then the entry write. With the persistent cache these only resolve once the server confirms them, so offline the form stays on "Saving...". The attachment upload also blocks the save.
-- `AddEntryPage` waits for tags to load before showing the form.
-- `BooksPage` loads every book's entries one after another before showing anything.
-- `updateEntry` exists, but no page calls it, so entries can't be edited.
-- No Storage rules are in the repo. Check who can read attachments.
-- Amounts are floating-point numbers (`parseFloat`).
-- The service worker uses `registerType: 'prompt'`, but nothing imports `virtual:pwa-register`, so nothing shows the prompt. A new version probably waits until every tab of the app is closed, so installed copies can stay on an old build.
+Not done:
+
+- Google sign-in has never run against Google: it needs a client ID. The redirect mode for the iPhone home-screen app is not built.
+- Attachments.
+- Pull to refresh, skeleton placeholders and the `version.json` update bar: the app updates itself instead.
 
 ## UI approach
 
@@ -140,25 +137,11 @@ Same strategy as BruGo AMS, decided by the owner. `main` is production: every pu
 
 ### Proposed order of work
 
-Small commits on `dev` or a feature branch. Steps 1–6 need no server.
+1. Parser. 2. Money helpers. 3. Word memory. 4. On-phone store. 5. Quick-add screen. 6. Edit sheet, install card, persistent storage. 7. Server and SQLite. 8. Google sign-in. 9. Sync API and isolation tests. 10. Sync engine. 11. Books and More screens, service worker. 12. Firebase removed. 13. Docker, deploy and backup scripts.
 
-Progress on 16 Dec 2026: steps 1, 2 and 4 are done. Step 5 is done except the bottom sheet (with step 6), the Books tab (with step 11), and asking for persistent storage and offering to install (with step 6, because entries are only on the phone until sign-in). Step 6 comes next, before step 3, so mistakes can be fixed. Nothing before step 8 needs Google keys; without `VITE_GOOGLE_CLIENT_ID` the app must work and simply not offer sign-in.
+Done on 16 Dec 2026: steps 1 to 12, and the files of step 13. In the code, migrations are SQL strings in `server/db.ts`, the sync and account API is `/api/auth/*`, `/api/sync` and `/api/account` (one sync endpoint instead of one per kind of record), and keys are `(user_id, client_id)` with a change counter per user.
 
-Assumed until the owner says otherwise: attachments are left out of Phase 1.
-
-1. Add Vitest. Write the quick-add parser as a pure function, with tests.
-2. Money helpers (paise to display and back), with tests.
-3. Word memory as pure functions (suggest tags, learn a correction), with tests.
-4. Local store in IndexedDB: entries, books, word rules, outbox. Client-generated IDs and soft deletes. Tests against a fake IndexedDB.
-5. The new shell and quick-add screen in the brugo style: tokens and stylesheet, top bar, tab bar, sheet, quick-add input with Undo and chips. Works with no account.
-6. The edit sheet: date, book, tags, note. Corrected tags update word memory.
-7. Server scaffold: one process serving `dist/` and `/api`, SQLite, migrations, Vite proxy for development.
-8. Google sign-in and sessions. Upload of the queued changes on first sign-in.
-9. API for books, entries and word rules, scoped by session. API tests against an in-memory SQLite database, including proof that one user can't read or change another's data. Account deletion.
-10. Sync engine and its triggers.
-11. Books and More screens on the local store. Service worker: `autoUpdate`, `/api` excluded, update bar.
-12. Remove Firebase: `src/firebase/`, `src/lib/firebase-error-handler.ts`, the `firebase` and `react-firebase-hooks` packages, `firestore.rules`, `firestore.indexes.json`, the Firebase variables in `.env.example`, and the Firebase steps in `SETUP.md` and `DEPLOYMENT.md`.
-13. Dockerfile, the new deploy workflow, the VPS deploy script and the backup script. Check the "Done when" list. Once step 12 has removed the Firebase lint warnings, add `npm run lint` to the workflow.
+Left, for the owner (`deploy/README.md`): create the Google client ID, prepare the server, point nginx at it, set up off-server backups and test a restore. Then switch deploys to the Docker workflow.
 
 ### Done when
 
