@@ -4,7 +4,7 @@ A push to `main` deploys to production. GitHub Actions (`.github/workflows/deplo
 
 Day-to-day work happens on `dev` or a feature branch.
 
-The app is static files for now. When the server is added (PLAN.md), this changes to a Docker image.
+This publishes the app's files only, without sign-in or backup. To run the server, which adds them, follow [deploy/README.md](deploy/README.md).
 
 ## One-time setup
 

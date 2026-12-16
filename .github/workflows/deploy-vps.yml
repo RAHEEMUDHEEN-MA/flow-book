@@ -39,8 +39,6 @@ jobs:
 
       - name: Build application
         run: npm run build
-        env:
-          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
 
       - name: Verify build output
         run: test -s dist/index.html

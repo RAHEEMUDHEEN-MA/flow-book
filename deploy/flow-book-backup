@@ -1,0 +1,20 @@
+#!/bin/bash
+# Nightly, from root's crontab: a consistent copy of the database, kept 30 days.
+# Set BACKUP_REMOTE (an rclone destination) to send it off the server. A copy on the same disk is not a backup.
+set -euo pipefail
+umask 077
+
+DATA=/var/lib/flow-book
+FILE="backups/flow-book-$(date +%F).db"
+
+install -d -o 1000 -g 1000 -m 700 "$DATA/backups"
+rm -f "$DATA/$FILE"
+docker exec flow-book node -e "require('better-sqlite3')('/data/flow-book.db').exec(\"VACUUM INTO '/data/$FILE'\")"
+gzip -f "$DATA/$FILE"
+find "$DATA/backups" -name 'flow-book-*.db.gz' -mtime +30 -delete
+
+if [ -n "${BACKUP_REMOTE:-}" ]; then
+  rclone copy "$DATA/$FILE.gz" "$BACKUP_REMOTE"
+else
+  echo "BACKUP_REMOTE is not set: the copy is only on this server" >&2
+fi
