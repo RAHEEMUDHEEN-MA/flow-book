@@ -139,7 +139,11 @@ Constraints and indexes: unique `entries (user_id, client_id)`, unique `books (u
 
 ### Proposed order of work
 
-Each step is one small commit on `feature/quick-add`. Steps 1–6 need no server.
+Small commits on `feature/quick-add`. Steps 1–6 need no server.
+
+Progress on 16 Dec 2026: steps 1, 2, 4 and 5 are done. Step 3 was moved after the screen so the app could be seen sooner. Nothing before step 8 needs Google keys; without `VITE_GOOGLE_CLIENT_ID` the app must work and simply not offer sign-in.
+
+Assumed until the owner says otherwise: attachments are left out of Phase 1, and the server runs under systemd.
 
 1. Add Vitest. Write the quick-add parser as a pure function, with tests.
 2. Money helpers (paise to display and back), with tests.
