@@ -1,9 +1,17 @@
-// Screen 2, "Keypad": the app's own number pad. Type the amount, then tap what it was for, which saves.
+// The keypad screen, built from the components: type the amount, then tap what it was for, which saves.
 
-import { useRef, useState, type FormEvent, type ReactElement } from 'react';
-import { fit } from './fit';
-import { Recent, Tabs } from './parts';
-import { categoryOf, formatPaise, useKeyboard, useMock, useRoll } from './shared';
+import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
+import { Amount } from '../src/components/ui/Amount';
+import { Button } from '../src/components/ui/Button';
+import { Chip } from '../src/components/ui/Chip';
+import { EntryRow } from '../src/components/ui/EntryRow';
+import { Keypad as Pad } from '../src/components/ui/Keypad';
+import { Sheet } from '../src/components/ui/Sheet';
+import { UndoBar } from '../src/components/ui/UndoBar';
+import { useRoll } from '../src/components/ui/useRoll';
+import { useSettle } from '../src/components/ui/useSettle';
+import { Tabs } from './parts';
+import { categoryOf, formatPaise, useKeyboard, useMock, type Item } from './shared';
 
 /** Each word with its usual amount: with nothing typed, one tap repeats it. */
 const WORDS = [
@@ -14,6 +22,9 @@ const WORDS = [
   { what: 'milk', paise: 2800 },
 ];
 
+const nameOf = (i: Item) => i.what || (i.income ? 'Income' : 'Expense');
+const amountOf = (i: Item) => `${i.income ? '+' : ''}${formatPaise(i.paise)}`;
+
 export function Keypad(): ReactElement {
   const m = useMock();
   const total = useRoll(m.spent);
@@ -23,35 +34,37 @@ export function Keypad(): ReactElement {
   const [other, setOther] = useState(false);
   const [word, setWord] = useState('');
   const [error, setError] = useState('');
-  const undone = useRef('');
+  const [open, setOpen] = useState<Item | null>(null);
+  const [deleted, setDeleted] = useState('');
+  const undone = useRef({ digits: '', income: false });
+  const list = useRef<HTMLUListElement>(null);
+  const rows = [...m.items].reverse();
+  useSettle(list, rows.map((i) => i.id).join());
+
+  useEffect(() => {
+    if (!deleted) return undefined;
+    const timer = window.setTimeout(() => setDeleted(''), 6000);
+    return () => window.clearTimeout(timer);
+  }, [deleted]);
 
   const paise = Math.round(Number(digits || 0) * 100);
-  // While typing, show exactly what was typed ("12." stays "12."), grouped the Indian way.
+  // While typing, show exactly what was typed ("12." stays "12."), grouped the Indian way. It never animates.
   const [whole, fraction] = digits.split('.');
   const typed = `${income ? '+' : ''}${formatPaise(Number(whole || 0) * 100)}${fraction === undefined ? '' : `.${fraction}`}`;
-  const hero = digits ? typed : formatPaise(total);
-
-  const press = (key: string) => {
-    setError('');
-    setDigits((now) => {
-      const next = now + key;
-      if (!/^(?:0|[1-9]\d{0,7})?(?:\.\d{0,2})?$/.test(next)) return now;
-      return next.startsWith('.') ? `0${next}` : next;
-    });
-  };
 
   const save = (what: string, amount = paise) => {
     if (!amount) {
       setError('Type an amount first');
       return;
     }
-    undone.current = digits;
+    undone.current = { digits, income };
     m.add({ what, paise: amount, income, category: categoryOf(what) });
     setDigits('');
     setIncome(false);
     setOther(false);
     setWord('');
     setError('');
+    setDeleted('');
   };
 
   const submitOther = (event: FormEvent) => {
@@ -61,83 +74,109 @@ export function Keypad(): ReactElement {
 
   return (
     <div className="screen">
-      <section className="hero-area" aria-live="polite">
-        <p className="caption">{digits ? (income ? 'Income' : 'Expense') : 'Spent today'}</p>
-        <p className={`hero num ${digits && income ? 'income' : ''}`} style={{ fontSize: fit(hero) }}>
-          {hero}
-        </p>
-        <p className="under">
-          {error ? (
-            <span className="error">! {error}</span>
-          ) : digits ? (
-            <>
-              Tap what it was for
-              <button className="kind press" onClick={() => setIncome(!income)}>
-                {income ? 'Make expense' : 'Make income'}
-              </button>
-            </>
-          ) : m.logged ? (
-            <span className="logged appear">
-              <b>✓</b> Today’s logged
-            </span>
-          ) : (
-            'Type an amount, or tap a usual one'
-          )}
-        </p>
-      </section>
+      <Amount
+        caption={digits ? (income ? 'Income' : 'Expense') : 'Spent today'}
+        value={digits ? typed : formatPaise(total ?? 0)}
+        income={Boolean(digits) && income}
+        error={error}
+      >
+        {digits ? (
+          <>
+            Tap what it was for
+            <Button kind="link" onClick={() => setIncome(!income)}>
+              {income ? 'Make expense' : 'Make income'}
+            </Button>
+          </>
+        ) : m.logged ? (
+          <span className="logged ui-appear">✓ Today’s logged</span>
+        ) : (
+          'Type an amount, or tap a usual one'
+        )}
+      </Amount>
 
       <div className="scroll">
-        <Recent
-          items={m.items}
-          fresh={m.fresh}
-          onUndo={() => {
-            m.undo();
-            setDigits(undone.current);
-          }}
-        />
+        <ul className="ui-rows" ref={list}>
+          {rows.map((i) => (
+            <EntryRow
+              key={i.id}
+              rowKey={i.id}
+              title={nameOf(i)}
+              meta={[i.income && i.what ? 'Income' : null, i.category, i.time].filter(Boolean).join(' · ')}
+              amount={amountOf(i)}
+              income={i.income}
+              arriving={i.id === m.fresh}
+              onOpen={() => setOpen(i)}
+              onUndo={
+                i.id === m.fresh
+                  ? () => {
+                      m.undo();
+                      // Back onto the pad to be fixed, unless the next amount is already being typed.
+                      if (!digits) {
+                        setDigits(undone.current.digits);
+                        setIncome(undone.current.income);
+                      }
+                    }
+                  : undefined
+              }
+            />
+          ))}
+        </ul>
       </div>
 
       <div className="pad-area">
+        {deleted && (
+          <UndoBar
+            text={deleted}
+            onUndo={() => {
+              m.restoreRemoved();
+              setDeleted('');
+            }}
+          />
+        )}
         {other ? (
           <form className="other-form" onSubmit={submitOther}>
             <input value={word} onChange={(e) => setWord(e.target.value)} placeholder="What for?" aria-label="What was it for" autoFocus autoComplete="off" autoCapitalize="none" enterKeyHint="done" />
-            <button type="button" onClick={() => setOther(false)}>
-              Back
-            </button>
-            <button className="go" type="submit">
+            <Button onClick={() => setOther(false)}>Back</Button>
+            <Button kind="primary" type="submit">
               Save
-            </button>
+            </Button>
           </form>
         ) : (
           <>
-            <div className="words">
+            <div className="ui-chips">
               {WORDS.map((w) => (
-                <button key={w.what} className="word press" onClick={() => save(w.what, digits ? paise : w.paise)}>
-                  {w.what}
-                  {!digits && <small className="num">{formatPaise(w.paise)}</small>}
-                </button>
+                <Chip key={w.what} word={w.what} amount={digits ? undefined : formatPaise(w.paise)} onClick={() => save(w.what, digits ? paise : w.paise)} />
               ))}
-              <button className="word other press" onClick={() => (paise ? setOther(true) : setError('Type an amount first'))}>
-                Other…
-              </button>
+              <Chip word="Other…" other onClick={() => (paise ? setOther(true) : setError('Type an amount first'))} />
             </div>
-            <div className="pad">
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0'].map((k, n) => (
-                <button key={k} className="key press" style={{ gridColumn: (n % 3) + 1 }} onClick={() => press(k)}>
-                  {k}
-                </button>
-              ))}
-              <button className="key press" aria-label="Delete last digit" onClick={() => setDigits((d) => d.slice(0, -1))}>
-                ⌫
-              </button>
-              <button className={`key press ok ${paise ? 'ready' : ''}`} onClick={() => save('')}>
-                Save
-              </button>
-            </div>
+            <Pad
+              onChange={(next) => {
+                setError('');
+                setDigits(next);
+              }}
+              onSave={() => save('')}
+              ready={paise > 0}
+            />
           </>
         )}
       </div>
       {!keyboard && <Tabs />}
+
+      {open && (
+        <Sheet title={`${amountOf(open)} ${nameOf(open)}`} onClose={() => setOpen(null)}>
+          <Button
+            kind="danger"
+            block
+            onClick={() => {
+              m.remove(open.id);
+              setDeleted(`Deleted ${amountOf(open)} ${nameOf(open)}`);
+              setOpen(null);
+            }}
+          >
+            Delete
+          </Button>
+        </Sheet>
+      )}
     </div>
   );
 }

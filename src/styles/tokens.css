@@ -50,6 +50,7 @@
   --dur-press: 150ms;
   --dur-enter: 200ms;    /* a row arriving, the tick */
   --dur-sheet: 240ms;
+  --dur-roll: 220ms;     /* the total counting to its new value */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

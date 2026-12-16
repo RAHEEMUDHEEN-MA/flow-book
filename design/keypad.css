@@ -1,46 +1,13 @@
-/* The keypad screen in the stage 4 tokens. */
+/* Layout of the keypad preview. The pieces are styled by the components. */
 body { font-family: var(--font); }
-button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-
-.hero-area { flex: none; text-align: center; padding: calc(env(safe-area-inset-top, 0px) + clamp(var(--space-2), 4dvh, 40px)) var(--space-4) var(--space-2); }
-.caption { font-size: var(--text-m); font-weight: var(--weight-strong); color: var(--ink-2); }
-.hero { height: 5.5rem; line-height: 5.5rem; font-weight: var(--weight-heavy); letter-spacing: -0.045em; white-space: nowrap; }
-.hero.income { color: var(--income); }
-.under { min-height: var(--tap); display: flex; justify-content: center; align-items: center; gap: var(--space-2); color: var(--ink-2); font-size: var(--text-m); }
 .logged { color: var(--ink); font-weight: var(--weight-strong); }
-.error { color: var(--danger); font-weight: var(--weight-strong); }
-.kind, .undo { min-width: var(--tap); min-height: var(--tap); font-weight: var(--weight-heavy); color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-.kind { padding: 0 var(--space-3); }
-.undo { font-size: var(--text-s); }
-
-.recent { padding: 0 var(--space-4); }
-.item { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; border-bottom: 1px solid var(--line); }
-.grow { flex: 1; min-width: 0; }
-.what { display: block; font-weight: var(--weight-strong); overflow-wrap: anywhere; }
-.meta { display: block; font-size: var(--text-s); color: var(--ink-2); }
-.amt { font-size: var(--text-l); font-weight: var(--weight-strong); }
-.amt.income { color: var(--income); }
-
 .pad-area { flex: none; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line); }
-.words { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin-bottom: var(--space-3); }
-.word { display: flex; flex-direction: column; align-items: center; justify-content: center; height: var(--control); border: 1.5px solid var(--edge); border-radius: var(--radius-m); font-weight: var(--weight-heavy); line-height: 1.2; }
-.word small { font-size: var(--text-s); font-weight: var(--weight-regular); color: var(--ink-2); }
-.word.other { border-style: dashed; font-weight: var(--weight-strong); color: var(--ink-2); }
-.pad { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: clamp(var(--tap), 7dvh, 54px); gap: var(--space-2); }
-.key { border-radius: var(--radius-m); background: var(--surface); font-size: var(--text-xl); font-weight: var(--weight-strong); }
-.key.ok { grid-column: 4; grid-row: 1 / span 4; font-size: var(--text-m); font-weight: var(--weight-heavy); color: var(--ink-2); }
-.key.ok.ready { background: var(--accent); color: var(--on-accent); }
-
+.pad-area .ui-chips { margin-bottom: var(--space-3); }
+.pad-area .ui-undo-bar { margin: 0 0 var(--space-2); }
 .other-form { display: flex; gap: var(--space-2); }
-.other-form input { flex: 1; min-width: 0; height: var(--control); padding: 0 var(--space-4); font-size: var(--text-l); background: var(--bg); border: 1.5px solid var(--edge); border-radius: var(--radius-m); outline: none; }
+.other-form input { flex: 1; min-width: 0; height: var(--control); padding: 0 var(--space-4); font: inherit; font-size: var(--text-l); color: inherit; background: var(--bg); border: 1.5px solid var(--edge); border-radius: var(--radius-m); outline: none; }
 .other-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.other-form button { min-width: 64px; min-height: var(--control); border-radius: var(--radius-m); font-weight: var(--weight-heavy); }
-.other-form .go { background: var(--accent); color: var(--on-accent); }
-
+.other-form .ui-btn { min-height: var(--control); }
 .tabs { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .tabs span { display: grid; place-items: center; min-height: var(--control); font-size: var(--text-s); font-weight: var(--weight-strong); color: var(--ink-2); }
 .tabs span:first-child { color: var(--accent); font-weight: var(--weight-heavy); box-shadow: inset 0 3px 0 var(--accent); }
-
-.press { transition: transform var(--dur-press) var(--ease-out); }
-.arrive { animation: arrive var(--dur-enter) var(--ease-out); }
-.appear { animation: appear var(--dur-enter) var(--ease-out); }
