@@ -53,6 +53,7 @@ export const useMock = () => {
   const next = useRef(10);
   const input = useRef<HTMLInputElement>(null);
   const restore = useRef('');
+  const removed = useRef<Item | null>(null);
 
   const reading = useMemo(() => {
     const r = parseQuickAdd(text);
@@ -95,6 +96,16 @@ export const useMock = () => {
     },
     chip: (c: (typeof CHIPS)[number]) => add({ ...c, income: false, category: categoryOf(c.what) }),
     add,
+    remove: (id: number) => {
+      removed.current = items.find((i) => i.id === id) ?? null;
+      setItems((list) => list.filter((i) => i.id !== id));
+      if (id === fresh) setFresh(null);
+    },
+    restoreRemoved: () => {
+      const back = removed.current;
+      if (back) setItems((list) => [...list, back].sort((a, b) => a.id - b.id));
+      removed.current = null;
+    },
     undo: () => {
       setText(restore.current);
       setItems((list) => list.filter((i) => i.id !== fresh));

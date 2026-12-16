@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
  * signed, so income is told apart by "+" as well as colour.
  */
 export function EntryRow({
+  rowKey,
   title,
   meta,
   amount,
@@ -13,6 +14,8 @@ export function EntryRow({
   onOpen,
   onUndo,
 }: {
+  /** Names the row to useSettle. */
+  rowKey?: string | number;
   title: string;
   meta: string;
   amount: string;
@@ -22,7 +25,7 @@ export function EntryRow({
   onUndo?: () => void;
 }): ReactElement {
   return (
-    <li className={`ui-row ${arriving ? 'ui-arrive' : ''}`}>
+    <li className={`ui-row ${arriving ? 'ui-settle-in' : ''}`} data-key={rowKey}>
       <button type="button" className="ui-row-open" disabled={!onOpen} onClick={onOpen}>
         <span className="ui-row-title">{title}</span>
         <span className="ui-row-meta">{meta}</span>

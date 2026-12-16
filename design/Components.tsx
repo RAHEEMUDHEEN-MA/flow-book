@@ -52,7 +52,7 @@ export function Components(): ReactElement {
       <h2>Keypad</h2>
       <State name="live, try it">
         <p className="live">{digits || 'empty'}</p>
-        <Keypad digits={digits} onChange={setDigits} onSave={noop} ready={Boolean(Number(digits))} />
+        <Keypad onChange={setDigits} onSave={noop} ready={Boolean(Number(digits))} />
       </State>
       <State name="key: default · pressed · focused; Save: pressed">
         <div className="ui-pad">
@@ -71,7 +71,7 @@ export function Components(): ReactElement {
         </div>
       </State>
       <State name="disabled">
-        <Keypad digits="" onChange={noop} onSave={noop} ready={false} disabled />
+        <Keypad onChange={noop} onSave={noop} ready={false} disabled />
       </State>
 
       <h2>Frequent-expense chip</h2>
