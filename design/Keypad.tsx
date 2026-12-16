@@ -36,7 +36,7 @@ export function Keypad(): ReactElement {
   const [error, setError] = useState('');
   const [open, setOpen] = useState<Item | null>(null);
   const [deleted, setDeleted] = useState('');
-  const undone = useRef('');
+  const undone = useRef({ digits: '', income: false });
   const list = useRef<HTMLUListElement>(null);
   const rows = [...m.items].reverse();
   useSettle(list, rows.map((i) => i.id).join());
@@ -57,7 +57,7 @@ export function Keypad(): ReactElement {
       setError('Type an amount first');
       return;
     }
-    undone.current = digits;
+    undone.current = { digits, income };
     m.add({ what, paise: amount, income, category: categoryOf(what) });
     setDigits('');
     setIncome(false);
@@ -110,7 +110,11 @@ export function Keypad(): ReactElement {
                 i.id === m.fresh
                   ? () => {
                       m.undo();
-                      setDigits(undone.current);
+                      // Back onto the pad to be fixed, unless the next amount is already being typed.
+                      if (!digits) {
+                        setDigits(undone.current.digits);
+                        setIncome(undone.current.income);
+                      }
                     }
                   : undefined
               }
