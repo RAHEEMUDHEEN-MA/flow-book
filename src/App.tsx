@@ -1,6 +1,7 @@
 // The shell: top bar, the screen for the URL hash, bottom tabs. Hash routes keep the phone's Back button working.
 
 import { useEffect, useState, type ReactElement } from 'react';
+import { startSync } from './app/account';
 import { Icon, type IconName } from './app/icons';
 import { Toast } from './components/Toast';
 import { BookScreen } from './screens/BookScreen';
@@ -27,6 +28,8 @@ function App(): ReactElement {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+
+  useEffect(() => startSync(), []);
 
   const [section = '', id] = route.split('/');
 

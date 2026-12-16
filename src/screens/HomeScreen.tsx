@@ -6,6 +6,7 @@ import { showToast } from '../app/toast';
 import { useData } from '../app/useStore';
 import { EntryList } from '../components/EntryList';
 import { InstallCard } from '../components/InstallCard';
+import { SignInCard } from '../components/SignInCard';
 import { dayKey } from '../lib/day';
 import { signed } from '../lib/entryText';
 import { frequentExpenses } from '../lib/frequent';
@@ -112,7 +113,12 @@ export function HomeScreen(): ReactElement {
 
       {failed && <div className="banner">This browser is not letting the app save. Private browsing can cause this.</div>}
 
-      {entries.length >= 3 && <InstallCard />}
+      {entries.length >= 3 && (
+        <>
+          <SignInCard />
+          <InstallCard />
+        </>
+      )}
 
       {data && entries.length === 0 && (
         <div className="empty">

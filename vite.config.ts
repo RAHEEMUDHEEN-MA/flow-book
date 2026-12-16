@@ -4,6 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  // In development the API runs on its own port (npm run dev:server).
+  server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   plugins: [
     react(),
     VitePWA({
@@ -50,6 +52,8 @@ export default defineConfig({
         ]
       },
       workbox: {
+        // /api is the server's, never the app's page.
+        navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         runtimeCaching: [
           {
