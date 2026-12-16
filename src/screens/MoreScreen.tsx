@@ -23,7 +23,9 @@ function AccountCard(): ReactElement | null {
       <p className="small muted">
         {expired
           ? 'Signed out on the server. Sign in again to back up.'
-          : status === 'syncing'
+          : status === 'refused'
+            ? 'Some changes can’t be backed up. They are still on this phone.'
+            : status === 'syncing'
             ? 'Backing up…'
             : status === 'waiting'
               ? 'Waiting for a connection to back up.'

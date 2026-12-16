@@ -30,6 +30,25 @@ const loadGoogle = () =>
     document.head.appendChild(script);
   }));
 
+/** Google is set up once; the card on screen says where an error goes. */
+let initialized = false;
+let report: (message: string) => void = () => undefined;
+
+const initialize = (google: Google) => {
+  if (initialized) return;
+  initialized = true;
+  google.accounts.id.initialize({
+    client_id: CLIENT_ID,
+    callback: ({ credential }) => {
+      report('');
+      signIn(credential).catch((e) => {
+        console.error('Sign-in failed', e);
+        report('Could not sign in. Please try again.');
+      });
+    },
+  });
+};
+
 export function SignInCard({ always = false }: { always?: boolean }): ReactElement | null {
   const { account, expired } = useAccount();
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(KEY) === '1');
@@ -42,16 +61,8 @@ export function SignInCard({ always = false }: { always?: boolean }): ReactEleme
     loadGoogle().then(
       (google) => {
         if (!button.current) return;
-        google.accounts.id.initialize({
-          client_id: CLIENT_ID,
-          callback: ({ credential }) => {
-            setError('');
-            signIn(credential).catch((e) => {
-              console.error('Sign-in failed', e);
-              setError('Could not sign in. Please try again.');
-            });
-          },
-        });
+        report = setError;
+        initialize(google);
         google.accounts.id.renderButton(button.current, { theme: 'outline', size: 'large', text: 'signin_with', width: 260 });
       },
       () => setError('Sign-in needs a connection.'),

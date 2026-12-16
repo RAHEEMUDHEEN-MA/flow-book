@@ -24,3 +24,6 @@ const OFFSET_MS = 5.5 * 3_600_000;
 export const toDateInput = (ms: number): string => new Date(ms + OFFSET_MS).toISOString().slice(0, 16);
 
 export const fromDateInput = (value: string): number => Date.parse(`${value}:00${OFFSET}`);
+
+/** A date an entry can have. A half-typed year (0026) would otherwise be saved, and the server refuses it. */
+export const isSensibleDate = (ms: number, now: number): boolean => ms >= Date.parse('2000-01-01T00:00:00Z') && ms <= now + 366 * 86_400_000;

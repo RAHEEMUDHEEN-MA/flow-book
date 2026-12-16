@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
-import { fromDateInput, toDateInput } from '../lib/day';
+import { fromDateInput, isSensibleDate, toDateInput } from '../lib/day';
 import { paiseToInput } from '../lib/money';
 import { parseQuickAdd } from '../lib/quickAdd/parse';
 import { store, type Book, type Entry } from '../lib/store/store';
@@ -40,12 +40,16 @@ export function EntrySheet({
       return;
     }
     const moved = date !== toDateInput(entry.occurredAt) ? fromDateInput(date) : entry.occurredAt;
+    if (!isSensibleDate(moved, Date.now())) {
+      setError('Check the date');
+      return;
+    }
     try {
       await store.updateEntry(entry.clientId, {
         type,
         amountPaise: parsed.amountPaise,
         description: description.trim(),
-        occurredAt: Number.isFinite(moved) ? moved : entry.occurredAt,
+        occurredAt: moved,
         tags: chosen,
         note: note.trim(),
         bookId,

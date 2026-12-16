@@ -28,7 +28,7 @@ Open questions, to ask the owner:
 1. Android or iPhone? This decides how SMS capture works.
 2. Mostly UPI or cash? If mostly UPI, move SMS capture into Phase 1.
 3. Leave attachments out of Phase 1 and add them later? The new server has no file storage yet.
-4. Reuse the Google OAuth client ID that Firebase created, or make a new one?
+4. Create a new Google Web OAuth client (not Firebase's, which goes when that project is shut down). Steps in `deploy/README.md`.
 
 ## Current state
 
@@ -137,7 +137,9 @@ Same strategy as BruGo AMS, decided by the owner. `main` is production: every pu
 
 ### Proposed order of work
 
-Done on 16 Dec 2026: steps 1 to 12. In the code, migrations are SQL strings in `server/db.ts`, the sync and account API is `/api/auth/*`, `/api/sync` and `/api/account` (one sync endpoint instead of one per kind of record), and keys are `(user_id, client_id)` with a change counter per user.
+1. Parser. 2. Money helpers. 3. Word memory. 4. On-phone store. 5. Quick-add screen. 6. Edit sheet, install card, persistent storage. 7. Server and SQLite. 8. Google sign-in. 9. Sync API and isolation tests. 10. Sync engine. 11. Books and More screens, service worker. 12. Firebase removed. 13. Docker, deploy and backup scripts.
+
+Done on 16 Dec 2026: steps 1 to 12, and the files of step 13. In the code, migrations are SQL strings in `server/db.ts`, the sync and account API is `/api/auth/*`, `/api/sync` and `/api/account` (one sync endpoint instead of one per kind of record), and keys are `(user_id, client_id)` with a change counter per user.
 
 Left, for the owner (`deploy/README.md`): create the Google client ID, prepare the server, point nginx at it, set up off-server backups and test a restore. Then switch deploys to the Docker workflow.
 

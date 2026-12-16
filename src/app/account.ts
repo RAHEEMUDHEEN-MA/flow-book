@@ -12,7 +12,8 @@ export interface AccountState {
   account: Account | null;
   /** The session ran out: the data stays, and signing in again carries on. */
   expired: boolean;
-  status: 'idle' | 'syncing' | 'waiting';
+  /** waiting: no server to reach. refused: the server would not take a change. */
+  status: 'idle' | 'syncing' | 'waiting' | 'refused';
   syncedAt: number | null;
 }
 
@@ -64,7 +65,7 @@ const run = async () => {
       if (error instanceof ApiError && error.status === 401) set({ status: 'idle', expired: true });
       else {
         if (!(error instanceof Unreachable)) console.error('Sync failed', error);
-        set({ status: 'waiting' });
+        set({ status: error instanceof ApiError && error.status === 400 ? 'refused' : 'waiting' });
       }
       return;
     }

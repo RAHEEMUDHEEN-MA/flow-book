@@ -5,7 +5,7 @@ import { MAX_AMOUNT_PAISE } from '../src/lib/quickAdd/parse';
 const id = { type: 'string', minLength: 1, maxLength: 64 } as const;
 const time = { type: 'integer', minimum: 0, maximum: 8_640_000_000_000_000 } as const;
 const deletedAt = { type: ['integer', 'null'] } as const;
-const tags = { type: 'array', maxItems: 50, items: { type: 'string', maxLength: 200 } } as const;
+const tags = { type: 'array', maxItems: 500, items: { type: 'string', maxLength: 500 } } as const;
 
 const record = (required: string[], properties: object) => ({ type: 'object', additionalProperties: false, required, properties });
 const list = (items: object) => ({ type: 'array', maxItems: 500, items });

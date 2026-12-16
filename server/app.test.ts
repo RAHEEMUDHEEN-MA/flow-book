@@ -118,6 +118,18 @@ describe('sign-in and sync', () => {
   });
 });
 
+describe('older entries', () => {
+  it('syncs an entry saved before notes existed', async () => {
+    const a = phone();
+    await a.login('asha');
+    const entry = await a.store.addEntry(chai);
+    const old: Partial<typeof entry> = { ...entry };
+    delete old.note;
+    await a.send('POST', '/sync', { since: 0, changes: { books: [], entries: [old], wordRules: [] } });
+    expect(count('entries')).toBe(1);
+  });
+});
+
 describe('one user cannot touch another’s data', () => {
   it('neither reads it nor changes it by reusing its IDs', async () => {
     const a = phone();
