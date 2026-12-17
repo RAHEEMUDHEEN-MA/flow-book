@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement, type UIEvent } from 'react';
 import { useChipPrefs } from '../app/useChipPrefs';
 import { CODE_SEEN, useAccount } from '../app/account';
+import { Icon } from '../app/icons';
 import { BookPicker } from '../components/BookPicker';
 import { applyUpdate, useUpdateReady } from '../app/update';
 import { useData } from '../app/useStore';
@@ -55,6 +56,12 @@ const isTyping = (target: EventTarget | null) => target instanceof HTMLElement &
 const REMIND_AFTER = 5;
 /** A little longer than the pad's slide (--dur-tuck in home.css, 420ms). */
 const SLIDE_MS = 600;
+/** How far the list must be scrolled (pixels) before the keypad tucks away, and back up before it returns. */
+const DOWN_TO_HIDE = 56;
+const UP_TO_SHOW = 40;
+/** The bar explains itself the first few times the keypad tucks away. */
+const HINT_KEY = 'flowbook.dockHints';
+const HINT_TIMES = 3;
 
 export function HomeScreen(): ReactElement {
   const { data, failed } = useData();
@@ -74,6 +81,8 @@ export function HomeScreen(): ReactElement {
   const [tucked, setTucked] = useState(false);
   const lastTop = useRef(0);
   const settling = useRef(0);
+  const travel = useRef(0);
+  const [hint, setHint] = useState(false);
   const [deleted, setDeleted] = useState<{ id: string; text: string } | null>(null);
   const undone = useRef({ id: '', digits: '', income: false });
   const pad = useRef({ digits, income });
@@ -188,28 +197,40 @@ export function HomeScreen(): ReactElement {
       </>
     ) : null;
 
-  // Reading the list: scrolling down tucks the pad away so the list gets the room; reaching the top of the list, or
-  // the Add bar, brings it back. The list growing into the freed room moves its scroll position by itself, so scrolls
-  // during the slide are ignored; and once it all fits there is nothing to scroll, so only the Add bar brings it back.
+  // The keypad is a dock that follows the reader, like the toolbar in Safari: a clear scroll down tucks it into the
+  // Add bar, a clear scroll up (or the top of the list, or a tap or swipe up on the bar) brings it back. Small
+  // movements do nothing, so it never reacts to a twitch. The list growing into the freed room moves its scroll
+  // position by itself, so scrolls during the slide are ignored. Once everything fits there is nothing to scroll,
+  // and only the bar brings the keypad back.
   const typing = Boolean(digits) || other;
   const hidden = tucked && !typing;
+  const tuck = (on: boolean) => {
+    settling.current = Date.now() + SLIDE_MS;
+    travel.current = 0;
+    setTucked(on);
+    if (on) {
+      // The first few times, the bar says how to get the keypad back.
+      const seen = Number(localStorage.getItem(HINT_KEY) ?? 0);
+      setHint(seen < HINT_TIMES);
+      localStorage.setItem(HINT_KEY, String(seen + 1));
+    }
+  };
   const onScroll = (event: UIEvent<HTMLDivElement>) => {
     const el = event.currentTarget;
     const top = el.scrollTop;
-    const goingDown = top > lastTop.current;
+    const moved = top - lastTop.current;
     lastTop.current = top;
     if (Date.now() < settling.current) return;
+    // Distance travelled in the current direction; turning round starts again.
+    travel.current = Math.sign(moved) === Math.sign(travel.current) ? travel.current + moved : moved;
     const longer = el.scrollHeight > el.clientHeight + 8;
     if (tucked) {
-      if (top <= 0 && longer) {
-        settling.current = Date.now() + SLIDE_MS;
-        setTucked(false);
-      }
-    } else if (goingDown && top > 24 && longer) {
-      settling.current = Date.now() + SLIDE_MS;
-      setTucked(true);
+      if (longer && (top <= 0 || travel.current < -UP_TO_SHOW)) tuck(false);
+    } else if (longer && top > DOWN_TO_HIDE && travel.current > DOWN_TO_HIDE) {
+      tuck(true);
     }
   };
+  const swipe = useRef(0);
 
   return (
     <main className="home">
@@ -287,18 +308,27 @@ export function HomeScreen(): ReactElement {
 
       <div className={`home-add ${hidden ? 'shown' : ''}`} aria-hidden={!hidden || undefined}>
         <div className="home-add-inner">
-          <div>
-            <Button
-              kind="primary"
-              block
+          <div
+            onTouchStart={(e) => void (swipe.current = e.touches[0].clientY)}
+            onTouchEnd={(e) => e.changedTouches[0].clientY - swipe.current < -24 && tuck(false)}
+          >
+            <button
+              type="button"
+              className="home-dock"
               tabIndex={hidden ? 0 : -1}
+              aria-expanded={!hidden}
               onClick={() => {
-                setTucked(false);
+                tuck(false);
                 list.current?.parentElement?.scrollTo({ top: 0 });
               }}
             >
-              Add entry
-            </Button>
+              <span className="home-dock-grip" aria-hidden="true" />
+              <span className="home-dock-row">
+                <Icon name="up" size={20} />
+                Add entry
+              </span>
+              {hint && <span className="home-dock-hint">Or scroll up to bring the keypad back</span>}
+            </button>
           </div>
         </div>
       </div>

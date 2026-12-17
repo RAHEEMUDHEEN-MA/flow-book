@@ -27,3 +27,13 @@
 .other-form input { flex: 1; min-width: 0; height: var(--control); padding: 0 var(--space-4); font: inherit; font-size: var(--text-l); color: inherit; background: var(--bg); border: 1.5px solid var(--edge); border-radius: var(--radius-m); outline: none; }
 .other-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .other-form .ui-btn { min-height: var(--control); }
+
+/* The collapsed keypad: a dock with a grip and a chevron, so it reads as something that lifts back up. */
+.home-dock { width: 100%; min-height: calc(var(--tap) + var(--space-3)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: var(--space-1) var(--space-4) var(--space-2); border-radius: var(--radius-m); background: var(--accent); color: var(--on-accent); font-weight: var(--weight-heavy); transition: transform var(--dur-press) var(--ease-out), opacity var(--dur-press); }
+.home-dock:active { transform: scale(0.98); opacity: 0.85; }
+.home-dock:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.home-dock-grip { width: 36px; height: 4px; margin-bottom: var(--space-1); border-radius: var(--radius-full); background: currentColor; opacity: 0.45; }
+.home-dock-row { display: inline-flex; align-items: center; gap: var(--space-2); }
+.home-dock-hint { font-size: var(--text-s); font-weight: var(--weight-regular); opacity: 0.85; animation: home-hint 420ms var(--ease-out) 500ms both; }
+@keyframes home-hint { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .home-dock, .home-dock-hint { transition: none; animation: none; } }
