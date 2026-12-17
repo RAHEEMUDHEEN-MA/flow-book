@@ -8,11 +8,11 @@
 }
 .home .logged { color: var(--ink); font-weight: var(--weight-strong); }
 .home-top { position: absolute; z-index: 5; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: calc(var(--safe-top) + 10px) var(--space-4) 0; }
-.home-book { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 40px; max-width: 70%; padding: 0 var(--space-3) 0 var(--space-4); border-radius: var(--radius-full); background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow-float); font-weight: var(--weight-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow-float); font-weight: var(--weight-heavy); }
+.home-book { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 40px; max-width: 70%; padding: 0 var(--space-3) 0 var(--space-4); border-radius: var(--radius-full); background: var(--surface); box-shadow: 0 0 0 1px var(--line); font-weight: var(--weight-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px var(--line); font-weight: var(--weight-heavy); }
 .home-main { position: absolute; inset: 0 0 var(--peek) 0; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-2); padding: calc(var(--safe-top) + 54px) 0 var(--space-2); overflow: hidden; }
 .home-main > * { flex: none; }
-.home-typing-word .home-main { bottom: 0; justify-content: flex-start; }
+.home-typing-word .home-main { bottom: 0; justify-content: flex-start; padding-top: calc(var(--safe-top) + 76px); }
 .home .ui-amount { padding: 0 var(--space-4); }
 /* Spare height goes around the amount, not above it: the total sits in the middle of the room between the header and the chips, and the chips and keypad keep a steady gap below it. */
 .home-main > .ui-amount { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }

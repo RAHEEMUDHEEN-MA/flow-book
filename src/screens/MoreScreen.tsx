@@ -1,12 +1,14 @@
 import { useState, type ReactElement } from 'react';
-import { Icon } from '../app/icons';
 import { applyUpdate, buildInfo, checkNow, useUpdateReady } from '../app/update';
 import { deleteAccount, newRecoveryCode, signOut, syncNow, useAccount } from '../app/account';
 import { ApiError, Unreachable } from '../lib/api';
 import { RecoveryEntry } from '../components/RecoveryEntry';
 import { useThemePref, type ThemePref } from '../app/themePref';
-import { InstallCard } from '../components/InstallCard';
+import { InstallItem } from '../components/InstallItem';
 import { SignInCard } from '../components/SignInCard';
+import { Group, GroupPad, Item } from '../components/ui/Group';
+import { PageHeader } from '../components/ui/PageHeader';
+import { Segmented } from '../components/ui/Segmented';
 import { timeLabel } from '../lib/day';
 
 const THEMES: Array<{ value: ThemePref; label: string }> = [
@@ -31,26 +33,24 @@ function RecoveryCard(): ReactElement {
     setBusy(false);
   };
   return (
-    <div className="card">
-      <div className="card-title">Recovery code</div>
+    <Group title="Recovery code" footer={error ? <span className="ui-error">{error}</span> : undefined}>
       {code ? (
         <>
-          <p className="recovery-code">{code}</p>
-          <p className="small muted">Write it down or save it somewhere safe. It is the only way to get these entries back on a new phone. It won’t be shown again, and any earlier code stops working.</p>
-          <button className="btn ghost" onClick={() => void navigator.clipboard?.writeText(code)}>
-            Copy
-          </button>
+          <GroupPad>
+            <p className="ui-code">{code}</p>
+            <p className="ui-note">Write it down or save it somewhere safe. It is the only way to get these entries back on a new phone. It won’t be shown again, and any earlier code stops working.</p>
+          </GroupPad>
+          <Item label="Copy" tone="accent" onClick={() => void navigator.clipboard?.writeText(code)} />
         </>
       ) : (
         <>
-          <p className="small muted">You are using a guest account. Save a recovery code so you can get your entries back if you lose this phone.</p>
-          <button className="btn primary" onClick={() => void show()} disabled={busy}>
-            Show a new code
-          </button>
+          <GroupPad>
+            <p className="ui-note">You are using a guest account. Save a recovery code so you can get your entries back if you lose this phone.</p>
+          </GroupPad>
+          <Item label="Show a new code" tone="accent" busy={busy} disabled={busy} onClick={() => void show()} />
         </>
       )}
-      {error && <p className="quick-note bad">{error}</p>}
-    </div>
+    </Group>
   );
 }
 
@@ -59,61 +59,50 @@ function AccountCard(): ReactElement | null {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
   if (!account) return null;
+  const backup = expired
+    ? 'Signed out on the server. Sign in again to back up.'
+    : status === 'refused'
+      ? 'Some changes can’t be backed up. They are still on this phone.'
+      : status === 'syncing'
+        ? 'Backing up…'
+        : status === 'waiting'
+          ? 'Waiting for a connection to back up.'
+          : syncedAt
+            ? `Backed up at ${timeLabel(syncedAt)}`
+            : 'Signed in';
   return (
     <>
-    <div className="card">
-      <div className="card-title">{account.name}</div>
-      <p className="small muted">{account.guest ? 'Guest account' : account.email}</p>
-      <p className="small muted">
-        {expired
-          ? 'Signed out on the server. Sign in again to back up.'
-          : status === 'refused'
-            ? 'Some changes can’t be backed up. They are still on this phone.'
-            : status === 'syncing'
-            ? 'Backing up…'
-            : status === 'waiting'
-              ? 'Waiting for a connection to back up.'
-              : syncedAt
-                ? `Backed up at ${timeLabel(syncedAt)}`
-                : 'Signed in'}
-      </p>
-      <div className="actions">
-        <button className="btn ghost" onClick={() => void syncNow()} disabled={expired}>
-          Back up now
-        </button>
-        <button className="btn ghost" onClick={() => void signOut()}>
-          Sign out
-        </button>
-      </div>
-      {!expired && (
-        <button
-          className="btn danger block"
-          style={{ marginTop: 8 }}
-          onClick={() => {
-            if (!confirming) return setConfirming(true);
-            deleteAccount().catch(() => setError('Could not delete just now. Check your connection.'));
-          }}
-        >
-          {confirming ? 'Tap again to delete your account and all entries' : 'Delete account'}
-        </button>
+      <Group title="Account" footer={error ? <span className="ui-error">{error}</span> : undefined}>
+        <Item strong label={account.name} detail={account.guest ? 'Guest account' : account.email} />
+        <Item label="Back up now" detail={backup} tone="accent" onClick={() => void syncNow()} disabled={expired} />
+        <Item label="Sign out" onClick={() => void signOut()} />
+        {!expired && (
+          <Item
+            label={confirming ? 'Tap again to delete your account and all entries' : 'Delete account'}
+            tone="danger"
+            onClick={() => {
+              if (!confirming) return setConfirming(true);
+              deleteAccount().catch(() => setError('Could not delete just now. Check your connection.'));
+            }}
+          />
+        )}
+      </Group>
+      {account.guest && expired && (
+        <Group title="Sign in again">
+          <GroupPad>
+            <RecoveryEntry />
+          </GroupPad>
+        </Group>
       )}
-      {error && <p className="quick-note bad">{error}</p>}
-    </div>
-    {account.guest && expired && (
-      <div className="card">
-        <div className="card-title">Sign in again</div>
-        <RecoveryEntry />
-      </div>
-    )}
-    {account.guest && !expired && <RecoveryCard />}
+      {account.guest && !expired && <RecoveryCard />}
     </>
   );
 }
 
 type Check = 'idle' | 'checking' | 'latest' | 'failed' | 'updating';
 
-/** More → App: which version this is, and a button to look for a newer one. */
-function UpdateCard(): ReactElement {
+/** More → App: which version this is, and a row to look for a newer one. */
+function UpdateItems(): ReactElement {
   const build = buildInfo();
   const ready = useUpdateReady();
   const [check, setCheck] = useState<Check>('idle');
@@ -138,21 +127,17 @@ function UpdateCard(): ReactElement {
           ? 'Could not check. Check your connection and try again.'
           : '';
   return (
-    <div className="card list">
-      <button className="list-item" onClick={busy ? undefined : () => void press()} aria-busy={busy}>
-        <span className="grow">
-          <span className="name">{check === 'updating' ? 'Updating…' : ready ? 'Update available' : 'Check for updates'}</span>
-          {sub && (
-            <span className="tiny faint" role="status">
-              {sub}
-            </span>
-          )}
-          <span className="tiny faint">Version {build.version}</span>
-          {build.released && <span className="tiny faint">Released {build.released}</span>}
-        </span>
-        <Icon name="refresh" size={20} />
-      </button>
-    </div>
+    <>
+      <Item
+        label={check === 'updating' ? 'Updating…' : ready ? 'Update available' : 'Check for updates'}
+        detail={sub ? <span role="status">{sub}</span> : undefined}
+        tone="accent"
+        icon={ready ? undefined : 'refresh'}
+        busy={busy}
+        onClick={busy ? undefined : () => void press()}
+      />
+      <Item label="Version" value={build.version} detail={build.released ? `Released ${build.released}` : undefined} />
+    </>
   );
 }
 
@@ -161,25 +146,24 @@ export function MoreScreen(): ReactElement {
   const { account, guestName } = useAccount();
   return (
     <main className="page">
-      <h1 className="page-title">More</h1>
-      <SignInCard always />
+      <PageHeader title="More" />
+      <SignInCard />
       <AccountCard />
-      <div className="card">
-        <div className="card-title">Theme</div>
-        <div className="segmented">
-          {THEMES.map((t) => (
-            <button key={t.value} aria-pressed={theme === t.value} onClick={() => setTheme(t.value)}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <InstallCard always />
-      <UpdateCard />
-      {!account && guestName && <p className="small muted">Your entries are saved on this phone. Your account is made as soon as the app can reach the server.</p>}
-      <p className="small muted">
-        <a href="/privacy.html">Privacy</a>
-      </p>
+      {!account && guestName && (
+        <Group title="Account">
+          <Item strong label={guestName} detail="Saved on this phone. Your account is made as soon as the app can reach the server." />
+        </Group>
+      )}
+      <Group title="Appearance">
+        <GroupPad>
+          <Segmented label="Theme" options={THEMES} value={theme} onChange={setTheme} />
+        </GroupPad>
+      </Group>
+      <Group title="App">
+        <InstallItem />
+        <UpdateItems />
+        <Item label="Privacy" href="/privacy.html" chevron />
+      </Group>
     </main>
   );
 }

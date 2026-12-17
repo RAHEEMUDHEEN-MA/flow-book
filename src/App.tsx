@@ -1,4 +1,4 @@
-// The shell: top bar, the screen for the URL hash, bottom tabs. Hash routes keep the phone's Back button working.
+// The shell: the screen for the URL hash, and the bottom tabs. Hash routes keep the phone's Back button working.
 
 import { useEffect, useState, type ReactElement } from 'react';
 import { startSync, useAccount } from './app/account';
@@ -50,12 +50,6 @@ function App(): ReactElement {
 
   return (
     <div className={`app ${keyboard ? 'keyboard' : ''} ${section === '' ? 'is-home' : ''}`}>
-      {section !== '' && (
-        <header className="topbar">
-          <img className="logo" src="/pwa-96x96.png" alt="" />
-          <div className="title">Flow Book</div>
-        </header>
-      )}
       {screen}
       <Toast />
       <nav className="tabbar" aria-label="Sections">

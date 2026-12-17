@@ -13,7 +13,7 @@ export function Toast(): ReactElement | null {
   if (!toast) return null;
   return (
     <div className="toast" role="status">
-      <span className="grow">{toast.text}</span>
+      <span className="toast-text">{toast.text}</span>
       <button
         onClick={() => {
           toast.undo();

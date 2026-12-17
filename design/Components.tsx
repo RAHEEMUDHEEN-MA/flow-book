@@ -8,6 +8,9 @@ import { DayTotal } from '../src/components/ui/DayTotal';
 import { EmptyState } from '../src/components/ui/EmptyState';
 import { EntryRow } from '../src/components/ui/EntryRow';
 import { Field } from '../src/components/ui/Field';
+import { Group, GroupPad, Item } from '../src/components/ui/Group';
+import { PageHeader } from '../src/components/ui/PageHeader';
+import { Segmented } from '../src/components/ui/Segmented';
 import { Keypad } from '../src/components/ui/Keypad';
 import { Sheet } from '../src/components/ui/Sheet';
 import { Status } from '../src/components/ui/Status';
@@ -28,6 +31,7 @@ export function Components(): ReactElement {
   const [digits, setDigits] = useState('120');
   const [sheet, setSheet] = useState(new URLSearchParams(window.location.search).has('sheet'));
   const [category, setCategory] = useState('Food');
+  const [theme, setTheme] = useState('system');
 
   return (
     <main>
@@ -47,6 +51,36 @@ export function Components(): ReactElement {
       </State>
       <State name="loading (space kept, no ₹0)">
         <Amount caption="Spent today" value={null} />
+      </State>
+
+      <h2>Page header, groups and rows</h2>
+      <State name="header with back and an action">
+        <PageHeader title="Personal" back={{ href: '#', label: 'Books' }} action={{ label: 'Manage', onClick: noop }} />
+      </State>
+      <State name="group: a name, an action, a destructive action, a value, a link">
+        <Group title="Account" footer="Rows are separated by hairlines.">
+          <Item strong label="Raheem" detail="Guest account" />
+          <Item label="Back up now" detail="Waiting for a connection to back up." tone="accent" onClick={noop} />
+          <Item label="Delete account" tone="danger" onClick={noop} />
+          <Item label="Version" value="c113343" detail="Released 17 Dec 2026" />
+          <Item label="Privacy" href="#" chevron />
+        </Group>
+      </State>
+      <State name="segmented">
+        <Group title="Appearance">
+          <GroupPad>
+            <Segmented
+              label="Theme"
+              value={theme}
+              onChange={setTheme}
+              options={[
+                { value: 'system', label: 'Phone' },
+                { value: 'light', label: 'Light' },
+                { value: 'dark', label: 'Dark' },
+              ]}
+            />
+          </GroupPad>
+        </Group>
       </State>
 
       <h2>Keypad</h2>

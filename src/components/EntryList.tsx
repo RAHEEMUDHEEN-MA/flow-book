@@ -20,7 +20,7 @@ export function EntryList({ entries, books, allEntries }: { entries: Entry[]; bo
   return (
     <>
       {entries.length > 0 && (
-        <div className="card list">
+        <div className="ui-group-body">
           <EntryGroups entries={entries} bookName={bookName} onOpen={setOpen} onDelete={remove} />
         </div>
       )}

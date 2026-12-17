@@ -5,6 +5,7 @@
   /* Neutrals */
   --bg: #f3f3f6;         /* the page: a soft grey, so white can sit above it */
   --surface: #ffffff;    /* what sits above the page: keys, chips, cards, sheets, the entries panel */
+  --raised: #ffffff;     /* what sits above a surface: the chosen segment */
   --ink: #24242c;        /* words and amounts; an expense is just ink. Softer than black, still 13:1 on the page */
   --ink-2: #5c5c68;      /* secondary text */
   --line: #e4e4ea;       /* dividers and the hairline round a raised surface; decoration only */
@@ -65,6 +66,7 @@
   :root:not([data-theme='light']) {
     --bg: #000000;         /* true black: an OLED screen turns those pixels off */
     --surface: #161618;
+    --raised: #2c2c31;
     --ink: #ececf1;
     --ink-2: #a2a2b0;
     --line: #2a2a2e;
@@ -85,6 +87,7 @@
 :root[data-theme='dark'] {
   --bg: #000000;     /* true black: an OLED screen turns those pixels off */
   --surface: #161618;
+  --raised: #2c2c31;
   --ink: #ececf1;
   --ink-2: #a2a2b0;
   --line: #2a2a2e;

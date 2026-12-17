@@ -2,6 +2,7 @@
 // for the server; the account is made as soon as it can be.
 
 import { useCallback, useState, type ReactElement } from 'react';
+import { Icon } from '../app/icons';
 import { continueAsGuest, signIn } from '../app/account';
 import { GoogleButton } from '../components/SignInCard';
 import { RecoveryEntry } from '../components/RecoveryEntry';
@@ -23,46 +24,52 @@ export function Welcome(): ReactElement {
 
   return (
     <main className="welcome">
-      <img className="welcome-logo" src="/pwa-192x192.png" alt="" />
-      <h1>Flow Book</h1>
-      <p className="welcome-lead">Log what you spend in a few seconds.</p>
+      <div className="welcome-body">
+        <img className="welcome-logo" src="/pwa-192x192.png" alt="" />
+        <h1>Flow Book</h1>
+        <p className="welcome-lead">Log what you spend in a few seconds.</p>
 
-      {code ? (
-        <>
-          <RecoveryEntry />
-          <Button kind="link" onClick={() => setCode(false)}>
-            Back
-          </Button>
-        </>
-      ) : (
-        <>
-          <form
-            className="welcome-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              continueAsGuest(name);
-            }}
-          >
-            <label className="welcome-label" htmlFor="guest-name">
-              Your name here
-            </label>
-            <div className="welcome-name">
-              <input id="guest-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="off" autoCapitalize="none" spellCheck={false} />
-              <Button aria-label="Another name" onClick={() => setName(suggestName())}>
-                ↻
-              </Button>
-            </div>
-            <Button kind="primary" type="submit" block>
-              Continue
+        {code ? (
+          <>
+            <RecoveryEntry />
+            <Button kind="link" onClick={() => setCode(false)}>
+              Back
             </Button>
-          </form>
-          <GoogleButton onCredential={answer} onError={setError} />
-          {error && <p className="welcome-error" role="alert">{error}</p>}
-          <Button kind="link" onClick={() => setCode(true)}>
-            I have a recovery code
-          </Button>
-        </>
-      )}
+          </>
+        ) : (
+          <>
+            <form
+              className="welcome-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                continueAsGuest(name);
+              }}
+            >
+              <label className="welcome-label" htmlFor="guest-name">
+                Your name here
+              </label>
+              <div className="welcome-name">
+                <input id="guest-name" className="ui-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+                <Button aria-label="Another name" onClick={() => setName(suggestName())}>
+                  <Icon name="refresh" size={20} />
+                </Button>
+              </div>
+              <Button kind="primary" type="submit" block>
+                Continue
+              </Button>
+            </form>
+            <GoogleButton onCredential={answer} onError={setError} />
+            {error && (
+              <p className="welcome-error" role="alert">
+                {error}
+              </p>
+            )}
+            <Button kind="link" onClick={() => setCode(true)}>
+              I have a recovery code
+            </Button>
+          </>
+        )}
+      </div>
       <p className="welcome-fine">
         <a href="/privacy.html">Privacy</a>
       </p>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { addGoogle, CLIENT_ID, signIn, useAccount } from '../app/account';
 import { ApiError } from '../lib/api';
+import { Group, GroupPad } from './ui/Group';
 
 interface Google {
   accounts: {
@@ -12,8 +13,6 @@ interface Google {
     };
   };
 }
-
-const KEY = 'flowbook.signInDismissed';
 
 let loading: Promise<Google> | null = null;
 /** Google's script, fetched only when the button is about to show. */
@@ -58,16 +57,15 @@ export function GoogleButton({ onCredential: handle, onError }: { onCredential: 
       () => onError('Google needs a connection.'),
     );
   }, [onError]);
-  return CLIENT_ID ? <div className="google-button" ref={button} /> : null;
+  return CLIENT_ID ? <div className="ui-google" ref={button} /> : null;
 }
 
 /** "Back up with Google": for someone with no account, an expired one, or a guest who can add Google. */
-export function SignInCard({ always = false }: { always?: boolean }): ReactElement | null {
+export function SignInCard(): ReactElement | null {
   const { account, expired } = useAccount();
-  const [dismissed, setDismissed] = useState(() => localStorage.getItem(KEY) === '1');
   const [error, setError] = useState('');
   const guest = Boolean(account?.guest);
-  const shown = Boolean(CLIENT_ID) && (!account || expired || guest) && (always || expired || !dismissed);
+  const shown = Boolean(CLIENT_ID) && (!account || expired || guest);
 
   const answer = (credential: string) => {
     setError('');
@@ -79,27 +77,11 @@ export function SignInCard({ always = false }: { always?: boolean }): ReactEleme
 
   if (!shown) return null;
   return (
-    <div className="card">
-      <div className="card-title">{expired ? 'Sign in again to keep backing up' : guest ? 'Add Google' : 'Back up your entries'}</div>
-      <p className="small muted">
-        {guest ? 'Keep these entries and sign in with Google from now on, on any phone.' : 'Sign in with Google to keep them safe and see them on another phone.'}
-      </p>
-      <GoogleButton onCredential={answer} onError={setError} />
-      {error && <p className="quick-note bad">{error}</p>}
-      <p className="tiny faint">
-        <a href="/privacy.html">Privacy</a>
-      </p>
-      {!always && !expired && !guest && (
-        <button
-          className="btn ghost"
-          onClick={() => {
-            localStorage.setItem(KEY, '1');
-            setDismissed(true);
-          }}
-        >
-          Not now
-        </button>
-      )}
-    </div>
+    <Group title={expired ? 'Sign in again to keep backing up' : guest ? 'Add Google' : 'Back up your entries'} footer={error ? <span className="ui-error">{error}</span> : undefined}>
+      <GroupPad>
+        <p className="ui-note">{guest ? 'Keep these entries and sign in with Google from now on, on any phone.' : 'Sign in with Google to keep them safe and see them on another phone.'}</p>
+        <GoogleButton onCredential={answer} onError={setError} />
+      </GroupPad>
+    </Group>
   );
 }

@@ -1,5 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { useData } from '../app/useStore';
+import { Button } from '../components/ui/Button';
+import { Group, Item } from '../components/ui/Group';
+import { PageHeader } from '../components/ui/PageHeader';
 import { totals } from '../lib/entryText';
 import { formatPaise } from '../lib/money';
 import { store } from '../lib/store/store';
@@ -22,27 +25,29 @@ export function BooksScreen(): ReactElement {
 
   return (
     <main className="page">
-      <h1 className="page-title">Books</h1>
-      <form className="quick" onSubmit={add}>
-        <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="New book, such as Trip" aria-label="New book name" maxLength={60} />
-        <button className="btn primary" type="submit">
+      <PageHeader title="Books" />
+      <form className="ui-add" onSubmit={add}>
+        <input className="ui-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="New book, such as Trip" aria-label="New book name" maxLength={60} />
+        <Button kind="primary" type="submit" disabled={!name.trim()}>
           Add
-        </button>
+        </Button>
       </form>
-      <div className="card list">
+      <Group>
         {data?.books.map((b) => {
           const t = totals(data.entries.filter((e) => e.bookId === b.clientId));
           return (
-            <a key={b.clientId} className="list-item" href={`#/books/${b.clientId}`}>
-              <span className="grow">
-                <span className="name">{b.name}</span>
-                <span className="tiny faint">{b.clientId === current ? 'Quick add goes here' : `Spent ${formatPaise(t.expense)}`}</span>
-              </span>
-              <span className={`strong num ${t.net > 0 ? 'income' : ''}`}>{formatPaise(t.net)}</span>
-            </a>
+            <Item
+              key={b.clientId}
+              strong
+              href={`#/books/${b.clientId}`}
+              label={b.name}
+              detail={b.clientId === current ? 'Quick add goes here' : `Spent ${formatPaise(t.expense)}`}
+              value={<span className={t.net > 0 ? 'ui-income' : ''}>{formatPaise(t.net)}</span>}
+              chevron
+            />
           );
         })}
-      </div>
+      </Group>
     </main>
   );
 }

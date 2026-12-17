@@ -7,6 +7,7 @@ import { parseTags } from '../lib/wordMemory';
 import { Button } from './ui/Button';
 import { Chip } from './ui/Chip';
 import { Field } from './ui/Field';
+import { Segmented } from './ui/Segmented';
 import { Sheet } from './ui/Sheet';
 import { Status } from './ui/Status';
 
@@ -68,10 +69,16 @@ export function EntrySheet({
   return (
     <Sheet title="Edit entry" onClose={onClose}>
       <form onSubmit={(e) => void save(e)}>
-        <div className="ui-choice" role="group" aria-label="Type">
-          {(['expense', 'income'] as const).map((t) => (
-            <Chip key={t} word={t === 'expense' ? 'Expense' : 'Income'} aria-pressed={type === t} onClick={() => setType(t)} />
-          ))}
+        <div className="ui-gap-bottom">
+          <Segmented
+            label="Type"
+            value={type}
+            onChange={setType}
+            options={[
+              { value: 'expense', label: 'Expense' },
+              { value: 'income', label: 'Income' },
+            ]}
+          />
         </div>
         <Field label="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" error={error.startsWith('Enter') ? error : undefined} />
         <Field label="What" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} />

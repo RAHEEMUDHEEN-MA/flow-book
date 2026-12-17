@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from 'react';
 import { useData } from '../app/useStore';
 import { EntryList } from '../components/EntryList';
+import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
+import { Field } from '../components/ui/Field';
+import { PageHeader } from '../components/ui/PageHeader';
+import { Segmented } from '../components/ui/Segmented';
 import { Sheet } from '../components/ui/Sheet';
 import { totals } from '../lib/entryText';
 import { formatPaise } from '../lib/money';
@@ -34,10 +39,8 @@ export function BookScreen({ id }: { id: string }): ReactElement {
   if (!book) {
     return (
       <main className="page">
-        <p className="muted">This book is gone.</p>
-        <a className="btn ghost block" href="#/books">
-          Back to books
-        </a>
+        <PageHeader title="Books" back={{ href: '#/books', label: 'Books' }} />
+        <EmptyState title="This book is gone" />
       </main>
     );
   }
@@ -51,83 +54,82 @@ export function BookScreen({ id }: { id: string }): ReactElement {
 
   return (
     <main className="page">
-      <div className="head-row">
-        <a className="btn ghost" href="#/books">
-          Back
-        </a>
-        <h1 className="page-title grow">{book.name}</h1>
-        <button
-          className="btn ghost"
-          onClick={() => {
+      <PageHeader
+        title={book.name}
+        back={{ href: '#/books', label: 'Books' }}
+        action={{
+          label: 'Manage',
+          onClick: () => {
             setName(book.name);
             setConfirming(false);
             setManaging(true);
-          }}
-        >
-          Manage
-        </button>
-      </div>
-      <div className="card stats">
+          },
+        }}
+      />
+      <div className="ui-summary">
         <div>
-          <div className="tiny muted">In</div>
-          <div className="strong num income">{formatPaise(t.income)}</div>
+          <span className="ui-stat-label">In</span>
+          <span className="ui-stat-value ui-income">{formatPaise(t.income)}</span>
         </div>
         <div>
-          <div className="tiny muted">Out</div>
-          <div className="strong num">{formatPaise(t.expense)}</div>
+          <span className="ui-stat-label">Out</span>
+          <span className="ui-stat-value">{formatPaise(t.expense)}</span>
         </div>
         <div>
-          <div className="tiny muted">Balance</div>
-          <div className="strong num">{formatPaise(t.net)}</div>
+          <span className="ui-stat-label">Balance</span>
+          <span className="ui-stat-value">{formatPaise(t.net)}</span>
         </div>
       </div>
-      <input className="field" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search words or tags" aria-label="Search" />
-      <div className="segmented">
-        {(['all', 'expense', 'income'] as const).map((k) => (
-          <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
-            {k === 'all' ? 'All' : k === 'expense' ? 'Expenses' : 'Income'}
-          </button>
-        ))}
+      <div className="ui-filters">
+        <input className="ui-input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search words or tags" aria-label="Search" />
+        <Segmented
+          label="Show"
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'expense', label: 'Expenses' },
+            { value: 'income', label: 'Income' },
+          ]}
+        />
       </div>
-      {shown.length === 0 && <p className="muted small">Nothing here.</p>}
+      {shown.length === 0 && <EmptyState title="Nothing here" />}
       <EntryList entries={shown} allEntries={data.entries} books={data.books} />
 
       {managing && (
         <Sheet title="Manage book" onClose={() => setManaging(false)}>
-          <form className="form" onSubmit={rename}>
-            <label>
-              Name
-              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
-            </label>
-            <button className="btn primary block" type="submit">
-              Save name
-            </button>
-            {id !== current && (
-              <>
-                <button
-                  type="button"
-                  className="btn ghost block"
-                  onClick={() => {
-                    void store.setDefaultBook(id);
-                    setManaging(false);
-                  }}
-                >
-                  Use for quick add
-                </button>
-                <button
-                  type="button"
-                  className="btn danger block"
-                  onClick={() => {
-                    if (!confirming) return setConfirming(true);
-                    void store.deleteBook(id);
-                    setManaging(false);
-                    window.location.hash = '/books';
-                  }}
-                >
-                  {confirming ? `Tap again to delete ${inBook.length} entries` : 'Delete book'}
-                </button>
-              </>
-            )}
+          <form onSubmit={rename}>
+            <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+            <div className="ui-stack">
+              <Button kind="primary" block type="submit">
+                Save name
+              </Button>
+              {id !== current && (
+                <>
+                  <Button
+                    block
+                    onClick={() => {
+                      void store.setDefaultBook(id);
+                      setManaging(false);
+                    }}
+                  >
+                    Use for quick add
+                  </Button>
+                  <Button
+                    kind="danger"
+                    block
+                    onClick={() => {
+                      if (!confirming) return setConfirming(true);
+                      void store.deleteBook(id);
+                      setManaging(false);
+                      window.location.hash = '/books';
+                    }}
+                  >
+                    {confirming ? `Tap again to delete ${inBook.length} entries` : 'Delete book'}
+                  </Button>
+                </>
+              )}
+            </div>
           </form>
         </Sheet>
       )}

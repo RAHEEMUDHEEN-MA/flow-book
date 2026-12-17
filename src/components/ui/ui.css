@@ -20,13 +20,6 @@
 .ui-income { color: var(--income); }
 .ui-error { color: var(--danger); font-weight: var(--weight-strong); }
 
-/* Glass: one recipe for the layers content passes behind. */
-.ui-panel, .tabbar-inner, .topbar { -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
-.ui-panel, .tabbar-inner { background: var(--glass); box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 1px var(--line), var(--shadow-float); }
-.topbar { background: color-mix(in srgb, var(--bg) 72%, transparent); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ui-panel, .tabbar-inner { background: var(--surface); } .topbar { background: var(--bg); } }
-@media (prefers-reduced-transparency: reduce) { .ui-panel, .tabbar-inner { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } .topbar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; } }
-
 /* Buttons */
 .ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: var(--tap); min-height: var(--tap); padding: 0 var(--space-4); border-radius: var(--radius-m); font-weight: var(--weight-heavy); }
 .ui-btn-primary { background: var(--accent); color: var(--on-accent); }
@@ -120,21 +113,28 @@
 .ui-sheet:focus { outline: none; }
 .ui-grip { width: 40px; height: 4px; margin: var(--space-2) auto var(--space-3); border-radius: var(--radius-full); background: var(--line); }
 .ui-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
-.ui-sheet-head h2 { margin: 0; font-size: var(--text-xl); }
-.ui-field { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-3); }
-.ui-field label { font-size: var(--text-s); font-weight: var(--weight-strong); color: var(--ink-2); }
-.ui-field input { width: 100%; min-width: 0; height: var(--control); padding: 0 var(--space-4); font: inherit; font-size: var(--text-m); color: inherit; background: var(--bg); border: 1.5px solid var(--edge); border-radius: var(--radius-m); }
-.ui-field input[type='datetime-local'] { display: block; -webkit-appearance: none; appearance: none; text-align: left; max-width: 100%; }
-.ui-field input[type='datetime-local']::-webkit-date-and-time-value { text-align: left; min-width: 0; }
-.ui-field textarea { width: 100%; min-width: 0; padding: var(--space-3) var(--space-4); font: inherit; font-size: var(--text-m); color: inherit; background: var(--bg); border: 1.5px solid var(--edge); border-radius: var(--radius-m); resize: none; }
-.ui-field select { width: 100%; min-width: 0; height: var(--control); padding: 0 var(--space-4); font: inherit; font-size: var(--text-m); color: inherit; background: var(--bg); border: 1.5px solid var(--edge); border-radius: var(--radius-m); }
-.ui-field textarea:focus, .ui-field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.ui-choice { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-bottom: var(--space-3); }
-.ui-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
-.ui-field input:focus, .ui-field input[data-state='focus'] { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ui-sheet-head h2 { margin: 0; font-size: 1.375rem; font-weight: var(--weight-heavy); letter-spacing: -0.02em; }
+.ui-sheet-head .ui-btn-quiet { min-height: 36px; padding: 0 var(--space-4); border-radius: var(--radius-full); background: var(--bg); font-size: 0.875rem; font-weight: var(--weight-strong); color: var(--ink-2); }
+/* Fields: a filled box with a hairline. On the page it is white; inside a sheet or a group it takes the page colour, so it sits
+   into the white. The focus ring and an error carry the colour. */
+.ui-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-4); }
+.ui-field label { padding-left: 2px; font-size: var(--text-s); font-weight: var(--weight-strong); color: var(--ink-2); letter-spacing: 0.01em; }
+.ui-input, .ui-field input, .ui-field select, .ui-field textarea { width: 100%; min-width: 0; height: var(--control); padding: 0 var(--space-4); font: inherit; font-size: var(--text-m); font-weight: var(--weight-regular); color: var(--ink); background-color: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); transition: border-color 150ms, box-shadow 150ms; }
+.ui-sheet .ui-field input, .ui-sheet .ui-field select, .ui-sheet .ui-field textarea, .ui-group-body .ui-input, .ui-group-body .ui-field input { background-color: var(--bg); }
+.ui-input::placeholder, .ui-field input::placeholder, .ui-field textarea::placeholder { color: var(--ink-2); opacity: 0.6; }
+.ui-field textarea { height: auto; padding: var(--space-3) var(--space-4); resize: none; }
+.ui-field select { -webkit-appearance: none; appearance: none; padding-right: 44px; background-repeat: no-repeat; background-position: right 14px center; background-size: 18px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a96' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E"); }
+/* iPhone Safari puts a date's text at the top of its box, and gives it a width of its own: centre it and hold it in. */
+.ui-field input[type='datetime-local'] { display: flex; align-items: center; line-height: 1.2; -webkit-appearance: none; appearance: none; text-align: left; max-width: 100%; }
+.ui-field input[type='datetime-local']::-webkit-date-and-time-value { text-align: left; min-width: 0; min-height: 1.25em; margin: 0; }
+.ui-input:focus, .ui-field input:focus, .ui-field select:focus, .ui-field textarea:focus, .ui-field input[data-state='focus'] { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .ui-field input[aria-invalid] { border-color: var(--danger); }
 .ui-field input:disabled { opacity: 0.45; }
 .ui-field .ui-error { margin: 0; font-size: var(--text-s); }
+.ui-add { display: flex; gap: var(--space-2); }
+.ui-add .ui-btn { min-height: var(--control); padding: 0 var(--space-5); }
+.ui-filters { display: flex; flex-direction: column; gap: var(--space-3); }
+.ui-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
 
 .ui-arrive { animation: ui-arrive var(--dur-enter) var(--ease-out); }
 @keyframes ui-arrive { from { opacity: 0; transform: translateY(14px); } }
@@ -150,11 +150,19 @@
   [class*='ui-'] { animation: none !important; transition: none !important; }
 }
 
+/* Chips inside a sheet: a hairline and the page colour, like its fields; the chosen one turns accent. */
+.ui-sheet .ui-tags .ui-chip, .ui-sheet .ui-book-list .ui-chip { min-height: 40px; border: 1px solid var(--line); background: var(--bg); }
+.ui-sheet .ui-tags .ui-chip { border-radius: var(--radius-full); padding: 0 var(--space-4); }
+.ui-sheet .ui-tags .ui-chip[aria-pressed='true'], .ui-sheet .ui-book-list .ui-chip[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); }
+.ui-sheet .ui-btn-quiet { background: var(--bg); }
+.ui-sheet-head .ui-btn-quiet { background: color-mix(in srgb, var(--ink) 6%, var(--bg)); }
 .ui-gap-top { margin-top: var(--space-2); }
+.ui-gap-bottom { margin-bottom: var(--space-5); }
+.ui-stack { display: flex; flex-direction: column; gap: var(--space-2); }
 
 /* A sheet's buttons stay in view at the bottom, above the home indicator, however long the form is. The negative
    margin takes the sheet's own bottom padding, so the footer sits on the edge and brings its own safe space. */
-.ui-sheet-foot { position: sticky; bottom: calc(-1 * (var(--space-5) + env(safe-area-inset-bottom, 0px))); z-index: 1; display: flex; gap: var(--space-2); margin: var(--space-2) calc(-1 * var(--space-4)) calc(-1 * (var(--space-5) + env(safe-area-inset-bottom, 0px))); padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); }
+.ui-sheet-foot { position: sticky; bottom: calc(-1 * (var(--space-5) + env(safe-area-inset-bottom, 0px))); z-index: 1; display: flex; gap: var(--space-2); margin: var(--space-2) calc(-1 * var(--space-4)) calc(-1 * (var(--space-5) + env(safe-area-inset-bottom, 0px))); padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); }
 .ui-sheet-foot .ui-btn { min-height: var(--control); }
 .ui-grow { flex: 1; }
 .ui-book-list { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -163,7 +171,7 @@
 .ui-book { display: inline-flex; align-items: center; min-height: var(--tap); margin: calc(-1 * var(--space-3)) 0; padding: 0 var(--space-2); color: var(--accent); font-weight: var(--weight-heavy); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Pull-up panel. Where it rests is CSS alone: at peek it is pushed down until only --peek of it shows. */
-.ui-panel { position: absolute; z-index: 15; left: 0; right: 0; bottom: 0; top: var(--panel-top, 60px); display: flex; flex-direction: column; border-radius: var(--radius-l) var(--radius-l) 0 0; transform: translateY(calc(var(--panel-h) - var(--peek, 200px))); transition: transform 440ms cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; }
+.ui-panel { position: absolute; z-index: 15; left: 0; right: 0; bottom: 0; top: var(--panel-top, 60px); display: flex; flex-direction: column; border-radius: var(--radius-l) var(--radius-l) 0 0; background: var(--surface); box-shadow: 0 -1px 0 var(--line), 0 -12px 36px rgb(0 0 0 / 0.08); transform: translateY(calc(var(--panel-h) - var(--peek, 200px))); transition: transform 440ms cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; }
 .ui-panel[data-detent='half'] { transform: translateY(calc(var(--panel-h) * 0.46)); }
 .ui-panel[data-detent='full'] { transform: none; }
 .ui-panel-probe { position: absolute; left: 0; bottom: 0; width: 0; height: var(--peek, 200px); visibility: hidden; pointer-events: none; }
@@ -173,3 +181,52 @@
 .ui-panel-body { --hidden: calc(var(--panel-h) - var(--peek, 200px)); flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(var(--hidden) + var(--tabbar, 84px) + env(safe-area-inset-bottom, 0px) + var(--space-4)); }
 .ui-panel[data-detent='half'] .ui-panel-body { --hidden: calc(var(--panel-h) * 0.46); }
 .ui-panel[data-detent='full'] .ui-panel-body { --hidden: 0px; }
+
+/* Group and Item: a titled set of rows on one surface */
+.ui-group { display: flex; flex-direction: column; gap: var(--space-2); }
+.ui-group-title { margin: 0; padding: 0 var(--space-4); font-size: var(--text-s); font-weight: var(--weight-strong); color: var(--ink-2); letter-spacing: 0.01em; }
+.ui-group-body { overflow: hidden; border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.ui-group-body > * + * { border-top: 1px solid var(--line); }
+.ui-group-foot { margin: 0; padding: 0 var(--space-4); font-size: var(--text-s); color: var(--ink-2); }
+.ui-group-pad { padding: var(--space-4); }
+.ui-group-pad > * + * { margin-top: var(--space-3); }
+.ui-group-pad p { margin: 0; }
+.ui-note { font-size: var(--text-s); color: var(--ink-2); }
+.ui-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-xl); font-weight: var(--weight-strong); letter-spacing: 0.04em; user-select: all; -webkit-user-select: all; }
+.ui-google { display: flex; justify-content: center; min-height: 44px; color-scheme: light; }
+.ui-item { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 56px; padding: var(--space-2) var(--space-4); text-align: left; color: var(--ink); }
+.ui-item svg { flex: none; color: var(--ink-2); }
+.ui-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ui-item-label { font-size: var(--text-m); overflow-wrap: anywhere; }
+.ui-item-strong { font-weight: var(--weight-strong); }
+.ui-item-detail { font-size: var(--text-s); color: var(--ink-2); overflow-wrap: anywhere; }
+.ui-item-value { flex: none; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ui-item-value .ui-income { color: var(--income); }
+.ui-item-accent .ui-item-label, .ui-item-accent svg { color: var(--accent); }
+.ui-item-danger .ui-item-label { color: var(--danger); }
+.ui-item-tap { cursor: pointer; transition: background-color 120ms; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.ui-item-tap:active { background: color-mix(in srgb, var(--ink) 5%, transparent); transition-duration: 0ms; }
+.ui-item-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.ui-item:disabled { opacity: 0.45; cursor: default; }
+.ui-item .ui-spinner { color: var(--ink-2); }
+
+/* Segmented: exclusive choices on one track */
+.ui-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: var(--radius-m); background: color-mix(in srgb, var(--ink) 6%, var(--bg)); }
+.ui-seg button { min-height: 40px; border-radius: 11px; font-size: 0.9375rem; font-weight: var(--weight-strong); color: var(--ink-2); touch-action: manipulation; transition: transform var(--dur-press) var(--ease-out), color 150ms; }
+.ui-seg button:active { transform: scale(0.97); transition-duration: 0ms; }
+.ui-seg button[aria-pressed='true'] { background: var(--raised); color: var(--ink); box-shadow: 0 0 0 0.5px var(--line), 0 1px 3px rgb(0 0 0 / 0.12); }
+.ui-seg button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Page header: a large title, with a text link on each side above it */
+.ui-page-head { display: flex; flex-direction: column; padding: 0 var(--space-1); }
+.ui-page-head h1 { margin: 0; font-size: 1.875rem; font-weight: var(--weight-heavy); letter-spacing: -0.03em; line-height: 1.15; overflow-wrap: anywhere; }
+.ui-page-nav { display: flex; justify-content: space-between; align-items: center; margin: 0 calc(-1 * var(--space-2)); }
+.ui-nav-link { display: inline-flex; align-items: center; gap: 2px; min-height: var(--tap); padding: 0 var(--space-2); color: var(--accent); font-size: var(--text-m); transition: opacity var(--dur-press); }
+.ui-nav-link:active { opacity: 0.55; transition-duration: 0ms; }
+
+/* Summary: three figures side by side */
+.ui-summary { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.ui-summary > div { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-4); }
+.ui-summary > div + div { border-left: 1px solid var(--line); }
+.ui-stat-label { font-size: var(--text-s); color: var(--ink-2); }
+.ui-stat-value { font-size: var(--text-l); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
