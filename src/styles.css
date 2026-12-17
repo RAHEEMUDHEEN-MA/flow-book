@@ -17,7 +17,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 /* A soft wash of the accent behind everything. It gives the glass something to frost; without colour behind it, blur on a flat page is invisible. */
-html { background: radial-gradient(120% 45% at 0% 0%, rgb(99 102 241 / 0.32), transparent 70%) fixed, radial-gradient(110% 45% at 100% 100%, rgb(167 139 250 / 0.28), transparent 70%) fixed, var(--bg); }
+html { background: linear-gradient(var(--bg), transparent 160px) fixed, radial-gradient(120% 45% at 0% 14%, rgb(99 102 241 / 0.32), transparent 70%) fixed, radial-gradient(110% 45% at 100% 100%, rgb(167 139 250 / 0.28), transparent 70%) fixed, var(--bg); }
 /* An app, not a page: nothing drags sideways, the edges don't bounce, and a double tap doesn't zoom. */
 html, body { overflow-x: hidden; overscroll-behavior: none; touch-action: pan-y; }
 body { -webkit-touch-callout: none; }

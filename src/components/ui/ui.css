@@ -33,6 +33,7 @@
 .ui-amount { flex: none; text-align: center; padding: calc(env(safe-area-inset-top, 0px) + clamp(var(--space-2), 4dvh, 40px)) var(--space-4) var(--space-2); }
 .ui-amount p { margin: 0; }
 .ui-amount-caption { font-size: 0.9375rem; font-weight: var(--weight-strong); color: var(--ink-2); letter-spacing: 0.005em; }
+.ui-amount-muted .ui-amount-value { opacity: 0.28; }
 .ui-amount-value { height: 5.5rem; line-height: 5.5rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.05em; white-space: nowrap; }
 .ui-rupee { font-size: 0.5em; font-weight: var(--weight-strong); vertical-align: 0.5em; margin-right: 0.06em; color: var(--ink-2); letter-spacing: 0; }
 .ui-income .ui-rupee { color: inherit; opacity: 0.85; }
@@ -65,7 +66,9 @@
 .ui-chip-row { display: flex; gap: 6px; padding: var(--space-2) var(--space-4) var(--space-3); margin: calc(-1 * var(--space-2)) 0 calc(-1 * var(--space-3)); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .ui-chip-row::-webkit-scrollbar { display: none; }
 .ui-chip-row-hint { flex: none; align-self: center; padding-left: var(--space-2); font-size: var(--text-s); color: var(--ink-2); white-space: nowrap; }
-.ui-chip-pill { flex: none; flex-direction: row; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3); font-size: 0.9375rem; border: 0; border-radius: var(--radius-full); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.05); }
+.ui-chip-pill { flex: none; flex-direction: row; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3); font-size: 0.9375rem; border: 0; border-radius: var(--radius-full); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.05); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ui-chip-pill { background: var(--surface); } }
+@media (prefers-reduced-transparency: reduce) { .ui-chip-pill { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }
 .ui-chip-pill small { margin-left: 2px; font-size: 0.75rem; }
 
 /* Rows and day totals */
