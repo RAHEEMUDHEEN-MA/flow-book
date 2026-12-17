@@ -82,6 +82,12 @@ export const buildApp = async ({ db, verify, secureCookie = true, staticDir, tru
     }
   });
 
+  // Things a browser should never guess: no sniffing, no framing, no referrer to other sites; and nothing under /api is kept.
+  app.addHook('onSend', async (request, reply) => {
+    void reply.header('X-Content-Type-Options', 'nosniff').header('X-Frame-Options', 'DENY').header('Referrer-Policy', 'same-origin');
+    if (request.url.startsWith('/api/')) void reply.header('Cache-Control', 'no-store');
+  });
+
   app.get('/api/health', async () => ({ ok: true }));
 
   /** The reply every way of entering gives: who this is, and which book is the account's quick-add book. */

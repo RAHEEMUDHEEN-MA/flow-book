@@ -86,3 +86,18 @@ export const openDb = (file: string): Db => {
 
 /** Sessions past their end are useless; without this they stay in the table for as long as nobody signs in. */
 export const purgeExpiredSessions = (db: Db, now: number) => db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now).changes;
+
+/**
+ * Guests nobody can get back into and who left nothing: no session, no recovery code, no entries or word rules, and
+ * made more than a week ago (so one still being set up is kept). Their books don't count: signing in as a guest makes
+ * an empty default one at once. Anyone with an entry is never touched here.
+ */
+export const purgeAbandonedGuests = (db: Db, now: number) =>
+  db
+    .prepare(
+      `DELETE FROM users WHERE is_guest = 1 AND recovery_hash IS NULL AND created_at < ?
+       AND NOT EXISTS (SELECT 1 FROM sessions WHERE sessions.user_id = users.id)
+       AND NOT EXISTS (SELECT 1 FROM entries WHERE entries.user_id = users.id)
+       AND NOT EXISTS (SELECT 1 FROM word_rules WHERE word_rules.user_id = users.id)`,
+    )
+    .run(now - 7 * 24 * 3_600_000).changes;

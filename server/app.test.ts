@@ -11,7 +11,7 @@ import { linkGoogle, recover, signIn, startGuest } from '../src/lib/session';
 import { createStore } from '../src/lib/store/store';
 import { syncOnce } from '../src/lib/sync';
 import { buildApp } from './app';
-import { MIGRATIONS, openDb, purgeExpiredSessions, type Db } from './db';
+import { MIGRATIONS, openDb, purgeAbandonedGuests, purgeExpiredSessions, type Db } from './db';
 
 let db: Db;
 let app: Awaited<ReturnType<typeof buildApp>>;
@@ -339,6 +339,7 @@ describe('guest accounts', () => {
     rmSync(dir, { recursive: true });
   });
 
+});
 describe('ending sessions', () => {
   const status = async (p: ReturnType<typeof phone>) => {
     try {
@@ -399,4 +400,36 @@ describe('session upkeep', () => {
     expect(count('users')).toBe(1);
   });
 });
+
+describe('abandoned guests and headers', () => {
+  const week = 8 * 24 * 3_600_000;
+
+  it('removes only old guests with no way back and no entries', async () => {
+    const empty = phone();
+    await empty.guest('Empty');
+    const withData = phone();
+    await withData.guest('Data');
+    await withData.store.addEntry(chai);
+    await withData.sync();
+    const withCode = phone();
+    await withCode.guest('Code');
+    await withCode.code();
+    db.prepare('DELETE FROM sessions').run();
+    expect(purgeAbandonedGuests(db, Date.now())).toBe(0);
+    expect(purgeAbandonedGuests(db, Date.now() + week)).toBe(1);
+    expect(count('users')).toBe(2);
+  });
+
+  it('keeps a guest who still has a session', async () => {
+    const a = phone();
+    await a.guest('Asha');
+    expect(purgeAbandonedGuests(db, Date.now() + week)).toBe(0);
+  });
+
+  it('marks API replies as not to be kept or sniffed', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/health' });
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('DENY');
+  });
 });
