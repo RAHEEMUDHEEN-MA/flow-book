@@ -3,6 +3,7 @@
 .home {
   --peek: clamp(calc(150px + var(--safe-bottom)), calc(100dvh - 640px), calc(230px + var(--safe-bottom)));
   --panel-top: calc(var(--safe-top) + 64px);
+  --panel-h: calc(100dvh - var(--keyboard, 0px) - var(--panel-top));
   position: relative; height: calc(100dvh - var(--keyboard, 0px)); max-width: 560px; margin: 0 auto; overflow: hidden;
 }
 .home .logged { color: var(--ink); font-weight: var(--weight-strong); }
@@ -24,8 +25,9 @@
 .home-chips { display: flex; gap: var(--space-2); padding: 0 var(--space-4); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .home-chips::-webkit-scrollbar { display: none; }
 .home-chips .ui-chip-pill { flex: none; }
-.ui-chip-pill { flex-direction: row; gap: var(--space-2); min-height: 46px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-full); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.05); }
-.ui-chip-pill small { margin-left: var(--space-1); }
+.ui-chip-pill { flex-direction: row; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3); font-size: 0.9375rem; border: 0; border-radius: var(--radius-full); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.05); }
+.ui-chip-pill small { margin-left: 2px; font-size: 0.75rem; }
+.home-chips { gap: 6px; }
 .home-panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
 .home-panel-title { font-weight: var(--weight-heavy); font-size: var(--text-l); }
 .home-panel-sum { color: var(--ink-2); font-size: var(--text-s); font-variant-numeric: tabular-nums; }
