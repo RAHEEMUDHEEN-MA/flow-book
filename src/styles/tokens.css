@@ -16,7 +16,7 @@
   --income: #0a6b38;     /* money in, always with "+" */
   --danger: #b3232f;     /* errors and deleting, nothing else */
   --danger-soft: #fdecee;
-  --scrim: rgb(0 0 0 / 0.42);
+  --scrim: rgb(0 0 0 / 0.3);
   /* Glass: only for a layer that content passes behind (the tab bar, the page header, the entries panel). A tint, a blur,
      and a one-pixel highlight along the top edge, where light would catch. */
   --glass: rgb(255 255 255 / 0.74);
