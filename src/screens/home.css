@@ -1,0 +1,13 @@
+/* Layout of the Home screen. The pieces are styled by the components (components/ui/ui.css). */
+.home { display: flex; flex-direction: column; height: calc(100dvh - var(--keyboard, 0px) - var(--tabbar) - var(--safe-bottom)); max-width: 560px; margin: 0 auto; }
+.app.keyboard .home { height: calc(100dvh - var(--keyboard, 0px)); }
+.home .logged { color: var(--ink); font-weight: var(--weight-strong); }
+.home-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.home-older { display: flex; justify-content: center; align-items: center; min-height: var(--tap); }
+.home-pad { flex: none; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line); }
+.home-pad .ui-chips { margin-bottom: var(--space-3); }
+.home-pad .ui-undo-bar { margin: 0 0 var(--space-2); }
+.other-form { display: flex; gap: var(--space-2); }
+.other-form input { flex: 1; min-width: 0; height: var(--control); padding: 0 var(--space-4); font: inherit; font-size: var(--text-l); color: inherit; background: var(--bg); border: 1.5px solid var(--edge); border-radius: var(--radius-m); outline: none; }
+.other-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.other-form .ui-btn { min-height: var(--control); }
