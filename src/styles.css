@@ -141,13 +141,17 @@ button.list-item:active, a.list-item:active { background: var(--surface-2); }
   background: var(--surface); border: 2px solid var(--line); border-radius: 12px;
 }
 .form textarea { resize: vertical; }
+/* iPhone Safari gives a date box a width of its own and centres its text, which pushes the whole sheet sideways. */
+.form label, .form { min-width: 0; max-width: 100%; }
+.form input[type='datetime-local'] { display: block; -webkit-appearance: none; appearance: none; text-align: left; max-width: 100%; }
+.form input[type='datetime-local']::-webkit-date-and-time-value { text-align: left; min-width: 0; }
 .form input:focus, .form select:focus, .form textarea:focus, .field:focus { outline: none; border-color: var(--brand); }
 .chip[aria-pressed='true'] { background: var(--brand); color: var(--on-brand); }
 
 /* ---- Bottom sheet ---- */
 .backdrop { position: fixed; inset: 0; z-index: 50; background: rgb(0 0 0 / 0.42); }
 .sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; margin: 0 auto; max-width: 560px; max-height: 90dvh; overflow: auto;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; margin: 0 auto; max-width: 560px; max-height: 90dvh; overflow-y: auto; overflow-x: hidden;
   background: var(--surface); border-radius: 24px 24px 0 0; padding: 8px 16px calc(20px + var(--safe-bottom));
   animation: rise 0.26s cubic-bezier(.2,.8,.2,1);
 }
