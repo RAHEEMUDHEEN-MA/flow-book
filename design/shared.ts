@@ -1,7 +1,7 @@
 // Mock state for the two direction studies. Nothing here touches the app's storage.
 // The parser and rupee formatting are the app's own, so typing behaves as it really will.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { formatPaise } from '../src/lib/money';
 import { parseQuickAdd } from '../src/lib/quickAdd/parse';
 
@@ -139,33 +139,4 @@ export const useRoll = (value: number): number => {
   return shown;
 };
 
-/**
- * Keeps the dock above the keyboard. Android resizes the page (see the viewport meta); iPhone does not, so the
- * covered height is measured and given to CSS as --keyboard.
- */
-export const useKeyboard = (): boolean => {
-  const [open, setOpen] = useState(false);
-  useLayoutEffect(() => {
-    const view = window.visualViewport;
-    if (!view) return undefined;
-    let tallest = 0;
-    let width = 0;
-    const update = () => {
-      // The tallest the page has been at this width; much shorter than that means a keyboard is up.
-      if (window.innerWidth !== width) [width, tallest] = [window.innerWidth, 0];
-      const height = view.height * view.scale;
-      tallest = Math.max(tallest, height);
-      setOpen(tallest - height > 150);
-      const covered = Math.max(0, window.innerHeight - view.height - view.offsetTop);
-      document.documentElement.style.setProperty('--keyboard', `${Math.round(covered)}px`);
-    };
-    view.addEventListener('resize', update);
-    view.addEventListener('scroll', update);
-    update();
-    return () => {
-      view.removeEventListener('resize', update);
-      view.removeEventListener('scroll', update);
-    };
-  }, []);
-  return open;
-};
+export { useKeyboard } from '../src/components/ui/useKeyboard';

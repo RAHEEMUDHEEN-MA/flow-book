@@ -1,136 +1,250 @@
-// The app opens here: one input. Type "120 chai", press Enter, done. Everything is saved on the phone.
+// The app opens here: type the amount on the pad, then tap what it was for, which saves. A usual word with nothing
+// typed saves its usual amount in one tap. Everything is kept on the phone, so nothing here waits for a network.
 
-import { useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
-import { Icon } from '../app/icons';
-import { showToast } from '../app/toast';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { useData } from '../app/useStore';
-import { EntryList } from '../components/EntryList';
-import { InstallCard } from '../components/InstallCard';
-import { SignInCard } from '../components/SignInCard';
-import { dayKey } from '../lib/day';
-import { signed } from '../lib/entryText';
-import { frequentExpenses } from '../lib/frequent';
-import { formatPaise } from '../lib/money';
-import { parseQuickAdd, type QuickAddError } from '../lib/quickAdd/parse';
-import { store, type NewEntry } from '../lib/store/store';
-
-const MESSAGES: Record<QuickAddError, string> = {
-  empty: 'Type an amount, like 120 chai',
-  'no-amount': 'Add an amount at the start or end, like 120 chai',
-  'zero-amount': 'The amount can’t be zero',
-  'too-many-decimals': 'Use at most two decimal places',
-  'too-large': 'That amount is too large',
-};
+import { EntrySheet } from '../components/EntrySheet';
+import { Amount } from '../components/ui/Amount';
+import { Button } from '../components/ui/Button';
+import { Chip } from '../components/ui/Chip';
+import { EmptyState } from '../components/ui/EmptyState';
+import { EntryRow } from '../components/ui/EntryRow';
+import { Keypad } from '../components/ui/Keypad';
+import { pressKey } from '../components/ui/keypadInput';
+import { Status } from '../components/ui/Status';
+import { UndoBar } from '../components/ui/UndoBar';
+import { useRoll } from '../components/ui/useRoll';
+import { useSettle } from '../components/ui/useSettle';
+import { dayKey, timeLabel } from '../lib/day';
+import { label, signed } from '../lib/entryText';
+import { frequentWords } from '../lib/frequentWords';
+import { formatPaise, paiseToInput } from '../lib/money';
+import { padEntry, padPaise } from '../lib/padEntry';
+import { store, type Entry } from '../lib/store/store';
+import './home.css';
 
 /** Asks the browser not to clear this site's data when space runs low. */
 const keepData = () => void navigator.storage?.persist?.().catch(() => undefined);
 
+const UNDO_MS = 6000;
+
+/** The India day now, refreshed when the app comes back to the front, so a phone left open overnight starts a new day. */
+const useToday = (): string => {
+  const [today, setToday] = useState(() => dayKey(Date.now()));
+  useEffect(() => {
+    const refresh = () => setToday(dayKey(Date.now()));
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+  return today;
+};
+
+const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName));
+
 export function HomeScreen(): ReactElement {
   const { data, failed } = useData();
-  const [text, setText] = useState('');
+  const today = useToday();
+  const [digits, setDigits] = useState('');
+  const [income, setIncome] = useState(false);
+  const [other, setOther] = useState(false);
+  const [word, setWord] = useState('');
   const [error, setError] = useState('');
-  const input = useRef<HTMLInputElement>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
+  const [open, setOpen] = useState<Entry | null>(null);
+  const [deleted, setDeleted] = useState<{ id: string; text: string } | null>(null);
+  const undone = useRef({ id: '', digits: '', income: false });
+  const pad = useRef({ digits, income });
+  pad.current = { digits, income };
+  const list = useRef<HTMLUListElement>(null);
+
   const entries = useMemo(() => data?.entries ?? [], [data]);
+  const books = data?.books ?? [];
+  const todays = useMemo(() => entries.filter((e) => dayKey(e.occurredAt) === today), [entries, today]);
+  const spent = data ? todays.reduce((sum, e) => sum + (e.type === 'expense' ? e.amountPaise : 0), 0) : null;
+  const total = useRoll(spent);
+  const words = useMemo(() => frequentWords(entries), [entries]);
+  const knownTags = useMemo(() => [...new Set(entries.flatMap((e) => e.tags))].slice(0, 12), [entries]);
+  const bookName = books.length > 1 ? new Map(books.map((b) => [b.clientId, b.name])) : null;
+  useSettle(list, todays.map((e) => e.clientId).join());
 
-  const preview = useMemo(() => {
-    const r = parseQuickAdd(text);
-    if (!r.ok) return '';
-    return `${r.type === 'income' ? 'Income' : 'Expense'} ${formatPaise(r.amountPaise)}${r.description ? ` · ${r.description}` : ''}`;
-  }, [text]);
+  useEffect(() => {
+    if (!deleted) return undefined;
+    const timer = window.setTimeout(() => setDeleted(null), UNDO_MS);
+    return () => window.clearTimeout(timer);
+  }, [deleted]);
 
-  const add = (entry: NewEntry, typed = '') => {
+  const paise = padPaise(digits);
+  // While typing, show exactly what was typed ("12." stays "12."), grouped the Indian way. It never animates.
+  const [whole, fraction] = digits.split('.');
+  const typed = `${income ? '+' : ''}${formatPaise(Number(whole || 0) * 100)}${fraction === undefined ? '' : `.${fraction}`}`;
+
+  /** Saves what is on the pad with `what` it was for. `usual`: a word's usual amount, used when nothing is typed. */
+  const save = (what: string, source: 'quick' | 'chip', usual: number | null = null) => {
+    const useUsual = !digits && usual !== null;
+    const result = padEntry(useUsual ? paiseToInput(usual) : digits, useUsual ? false : income, what, source);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    const before = { digits, income };
+    // The pad is clear at once, so the next amount can start while this one is written.
+    setDigits('');
+    setIncome(false);
+    setOther(false);
+    setWord('');
     setError('');
-    store.addEntry(entry).then(
+    setDeleted(null);
+    store.addEntry(result.entry).then(
       (made) => {
-        showToast(`Saved ${signed(made)} ${made.description}`, () => void store.deleteEntry(made.clientId));
+        undone.current = { id: made.clientId, ...before };
+        setFresh(made.clientId);
         keepData();
       },
       (e) => {
         console.error('Could not save entry', e);
-        setText((now) => now || typed);
+        if (!pad.current.digits) {
+          setDigits(before.digits);
+          setIncome(before.income);
+        }
         setError('Could not save on this phone');
       },
     );
   };
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const r = parseQuickAdd(text);
-    if (!r.ok) {
-      setError(MESSAGES[r.error]);
-      return;
+  const undo = (id: string) => {
+    void store.deleteEntry(id);
+    setFresh(null);
+    // Back onto the pad to be fixed, unless the next amount is already being typed.
+    if (undone.current.id === id && !pad.current.digits) {
+      setDigits(undone.current.digits);
+      setIncome(undone.current.income);
     }
-    setText('');
-    add({ type: r.type, amountPaise: r.amountPaise, description: r.description, source: 'quick' }, text);
-    input.current?.focus();
   };
 
-  const chips = useMemo(() => frequentExpenses(entries), [entries]);
-  const today = dayKey(Date.now());
-  const spentToday = entries.filter((e) => e.type === 'expense' && dayKey(e.occurredAt) === today).reduce((sum, e) => sum + e.amountPaise, 0);
+  const remove = (entry: Entry) => {
+    void store.deleteEntry(entry.clientId);
+    setDeleted({ id: entry.clientId, text: `Deleted ${signed(entry)} ${label(entry)}` });
+    setOpen(null);
+  };
+
+  // On a computer the number keys type on the pad too.
+  const keyed = useRef({ other, open: Boolean(open), save });
+  keyed.current = { other, open: Boolean(open), save };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || keyed.current.other || keyed.current.open || isTyping(e.target)) return;
+      const key = e.key === 'Backspace' ? 'back' : /^[\d.]$/.test(e.key) ? e.key : '';
+      if (key) {
+        setError('');
+        setDigits((d) => pressKey(d, key));
+      } else if (e.key === 'Enter') keyed.current.save('', 'quick');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const submitOther = (event: FormEvent) => {
+    event.preventDefault();
+    save(word, 'quick');
+  };
+
+  const older = entries.length > todays.length;
 
   return (
-    <main className="page">
-      <section className="hero">
-        <div className="hero-label">Spent today</div>
-        <div className="money-big num">{formatPaise(spentToday)}</div>
-      </section>
+    <main className="home">
+      <Amount
+        caption={digits ? (income ? 'Income' : 'Expense') : 'Spent today'}
+        value={digits ? typed : total === null ? null : formatPaise(total)}
+        income={Boolean(digits) && income}
+        error={error}
+      >
+        {digits ? (
+          <>
+            Tap what it was for
+            <Button kind="link" onClick={() => setIncome(!income)}>
+              {income ? 'Make expense' : 'Make income'}
+            </Button>
+          </>
+        ) : fresh ? (
+          <span className="logged ui-appear">✓ Logged</span>
+        ) : (
+          'Type an amount, or tap a usual one'
+        )}
+      </Amount>
 
-      <form className="quick" onSubmit={submit}>
-        <input
-          ref={input}
-          className={`quick-input ${error ? 'error' : ''}`}
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setError('');
-          }}
-          placeholder="120 chai"
-          aria-label="New entry, for example 120 chai"
-          autoFocus
-          autoComplete="off"
-          autoCapitalize="none"
-          enterKeyHint="done"
-          maxLength={200}
-        />
-        <button className="quick-add" type="submit" aria-label="Add">
-          <Icon name="plus" size={26} />
-        </button>
-      </form>
-      <p className={`quick-note ${error ? 'bad' : ''}`} role="status">
-        {error || preview || 'Start with + for income'}
-      </p>
-
-      {chips.length > 0 && (
-        <div className="chips">
-          {chips.map((c) => (
-            <button key={`${c.description}|${c.amountPaise}`} className="chip" onClick={() => add({ type: 'expense', ...c, source: 'chip' })}>
-              {c.description} <span className="num">{formatPaise(c.amountPaise)}</span>
-            </button>
+      <div className="home-scroll">
+        {failed && <Status tone="error">This browser is not letting the app save. Private browsing can cause this.</Status>}
+        {data && todays.length === 0 && <EmptyState title="Nothing today yet" hint="Type an amount, then tap what it was for." />}
+        <ul className="ui-rows" ref={list}>
+          {todays.map((e) => (
+            <EntryRow
+              key={e.clientId}
+              rowKey={e.clientId}
+              title={label(e)}
+              meta={[e.type === 'income' && e.description ? 'Income' : null, timeLabel(e.occurredAt), bookName?.get(e.bookId), ...e.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ')}
+              amount={signed(e)}
+              income={e.type === 'income'}
+              arriving={e.clientId === fresh}
+              onOpen={() => setOpen(e)}
+              onUndo={e.clientId === fresh ? () => undo(e.clientId) : undefined}
+            />
           ))}
-        </div>
-      )}
+        </ul>
+        {older && (
+          <a className="ui-btn ui-btn-link home-older" href="#/books">
+            Older entries
+          </a>
+        )}
+      </div>
 
-      {failed && <div className="banner">This browser is not letting the app save. Private browsing can cause this.</div>}
+      <div className="home-pad">
+        {deleted && (
+          <UndoBar
+            text={deleted.text}
+            onUndo={() => {
+              void store.restoreEntry(deleted.id);
+              setDeleted(null);
+            }}
+          />
+        )}
+        {other ? (
+          <form className="other-form" onSubmit={submitOther}>
+            <input value={word} onChange={(e) => setWord(e.target.value)} placeholder="What for?" aria-label="What was it for" maxLength={200} autoFocus autoComplete="off" autoCapitalize="none" enterKeyHint="done" />
+            <Button onClick={() => setOther(false)}>Back</Button>
+            <Button kind="primary" type="submit">
+              Save
+            </Button>
+          </form>
+        ) : (
+          <>
+            <div className="ui-chips">
+              {words.slice(0, 5).map((w) => (
+                <Chip
+                  key={w.word}
+                  word={w.word}
+                  amount={!digits && w.amountPaise !== null ? formatPaise(w.amountPaise) : undefined}
+                  onClick={() => save(w.word, 'chip', w.amountPaise)}
+                />
+              ))}
+              <Chip word="Other…" other onClick={() => (paise ? setOther(true) : setError('Type an amount first'))} />
+            </div>
+            <Keypad
+              onChange={(next) => {
+                setError('');
+                setDigits(next);
+              }}
+              onSave={() => save('', 'quick')}
+              ready={paise > 0}
+            />
+          </>
+        )}
+      </div>
 
-      {entries.length >= 3 && (
-        <>
-          <SignInCard />
-          <InstallCard />
-        </>
-      )}
-
-      {data && entries.length === 0 && (
-        <div className="empty">
-          <div className="empty-icon">
-            <Icon name="wallet" size={26} />
-          </div>
-          <div className="strong">No entries yet</div>
-          <div className="small muted">Type an amount and a word, then press Enter.</div>
-        </div>
-      )}
-
-      <EntryList entries={entries} allEntries={entries} books={data?.books ?? []} />
+      {open && <EntrySheet entry={open} books={books} knownTags={knownTags} onClose={() => setOpen(null)} onDelete={() => remove(open)} />}
     </main>
   );
 }

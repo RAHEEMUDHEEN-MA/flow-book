@@ -1,13 +1,11 @@
 import { useEffect, useRef, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useKeyboard } from './useKeyboard';
 
 /** A panel that slides up from the bottom. Closes on the backdrop, Escape or the phone's Back button. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }): ReactElement {
   const close = useRef(onClose);
   close.current = onClose;
   const panel = useRef<HTMLDivElement>(null);
-  useKeyboard();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
     const onPop = () => close.current();

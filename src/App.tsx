@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { startSync } from './app/account';
 import { Icon, type IconName } from './app/icons';
+import { useKeyboard } from './components/ui/useKeyboard';
 import { Toast } from './components/Toast';
 import { BookScreen } from './screens/BookScreen';
 import { BooksScreen } from './screens/BooksScreen';
@@ -30,6 +31,7 @@ function App(): ReactElement {
   }, []);
 
   useEffect(() => startSync(), []);
+  const keyboard = useKeyboard();
 
   const [section = '', id] = route.split('/');
 
@@ -39,11 +41,13 @@ function App(): ReactElement {
   else screen = <HomeScreen />;
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <img className="logo" src="/pwa-96x96.png" alt="" />
-        <div className="title">Flow Book</div>
-      </header>
+    <div className={`app ${keyboard ? 'keyboard' : ''} ${section === '' ? 'is-home' : ''}`}>
+      {section !== '' && (
+        <header className="topbar">
+          <img className="logo" src="/pwa-96x96.png" alt="" />
+          <div className="title">Flow Book</div>
+        </header>
+      )}
       {screen}
       <Toast />
       <nav className="tabbar" aria-label="Sections">
