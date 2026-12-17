@@ -4,14 +4,23 @@
 .home .logged { color: var(--ink); font-weight: var(--weight-strong); }
 .home-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .home-older { display: flex; justify-content: center; align-items: center; min-height: var(--tap); }
-.home-pad { flex: none; display: grid; grid-template-rows: 1fr; border-top: 1px solid var(--line); transition: grid-template-rows var(--dur-sheet) var(--ease-out); }
-.home-pad-inner { min-height: 0; overflow: hidden; }
-.home-pad-body { padding: var(--space-2) var(--space-3); }
-/* Tucked away while the list is being read: the list gets the room, and one bar brings the pad back. */
-.home-pad.tucked { grid-template-rows: 0fr; border-top-color: transparent; }
-.home-pad.tucked .home-pad-inner { visibility: hidden; transition: visibility 0s linear var(--dur-sheet); }
-.home-add { flex: none; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line); }
-@media (prefers-reduced-motion: reduce) { .home-pad { transition: none; } }
+/* The pad folds down into the "Add entry" bar: the pad shrinks and fades, the bar grows in under it, and the list
+   gets the room, all on one slow curve so the eye can follow where the keypad went. Coming back is the reverse. */
+.home { --dur-tuck: 420ms; --ease-tuck: cubic-bezier(0.32, 0.72, 0, 1); }
+.home-pad, .home-add { flex: none; display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--dur-tuck) var(--ease-tuck); }
+.home-pad { border-top: 1px solid var(--line); }
+.home-pad-inner, .home-add-inner { min-height: 0; overflow: hidden; }
+.home-pad-body { padding: var(--space-2) var(--space-3); transition: opacity 260ms ease-out 140ms, transform var(--dur-tuck) var(--ease-tuck); }
+.home-add-inner > div { padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line); transition: opacity 260ms ease-out 180ms, transform var(--dur-tuck) var(--ease-tuck); }
+.home-pad.tucked { grid-template-rows: 0fr; }
+.home-pad.tucked .home-pad-body { opacity: 0; transform: translateY(24px); transition: opacity 160ms ease-in, transform var(--dur-tuck) var(--ease-tuck); }
+.home-pad.tucked .home-pad-inner { visibility: hidden; transition: visibility 0s linear var(--dur-tuck); }
+.home-add:not(.shown) { grid-template-rows: 0fr; }
+.home-add:not(.shown) .home-add-inner > div { opacity: 0; transform: translateY(-12px); transition: opacity 120ms ease-in, transform var(--dur-tuck) var(--ease-tuck); }
+.home-add:not(.shown) .home-add-inner { visibility: hidden; transition: visibility 0s linear var(--dur-tuck); }
+@media (prefers-reduced-motion: reduce) {
+  .home-pad, .home-add, .home-pad-body, .home-add-inner > div { transition: none !important; }
+}
 .home-pad-body .ui-chips { margin-bottom: var(--space-3); }
 .home-pad-body .ui-undo-bar { margin: 0 0 var(--space-2); }
 .other-form { display: flex; gap: var(--space-2); }

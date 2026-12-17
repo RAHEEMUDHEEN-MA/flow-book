@@ -53,8 +53,8 @@ const isTyping = (target: EventTarget | null) => target instanceof HTMLElement &
 
 /** The recovery-code reminder waits until the person has some entries worth keeping. */
 const REMIND_AFTER = 5;
-/** A little longer than the pad's slide (--dur-sheet, 240ms). */
-const SLIDE_MS = 400;
+/** A little longer than the pad's slide (--dur-tuck in home.css, 420ms). */
+const SLIDE_MS = 600;
 
 export function HomeScreen(): ReactElement {
   const { data, failed } = useData();
@@ -285,20 +285,23 @@ export function HomeScreen(): ReactElement {
         )}
       </div>
 
-      {hidden && (
-        <div className="home-add">
-          <Button
-            kind="primary"
-            block
-            onClick={() => {
-              setTucked(false);
-              list.current?.parentElement?.scrollTo({ top: 0 });
-            }}
-          >
-            Add entry
-          </Button>
+      <div className={`home-add ${hidden ? 'shown' : ''}`} aria-hidden={!hidden || undefined}>
+        <div className="home-add-inner">
+          <div>
+            <Button
+              kind="primary"
+              block
+              tabIndex={hidden ? 0 : -1}
+              onClick={() => {
+                setTucked(false);
+                list.current?.parentElement?.scrollTo({ top: 0 });
+              }}
+            >
+              Add entry
+            </Button>
+          </div>
         </div>
-      )}
+      </div>
       <div className={`home-pad ${hidden ? 'tucked' : ''}`} aria-hidden={hidden || undefined}>
         <div className="home-pad-inner">
         <div className="home-pad-body">
