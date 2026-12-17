@@ -1,34 +1,61 @@
 import { describe, expect, it } from 'vitest';
-import { frequentWords, STARTER_WORDS } from './frequentWords';
+import { frequentWords } from './frequentWords';
 import type { Entry } from './store/store';
 
+// 10:00 India time on a fixed day, so "time of day" is the same wherever the tests run.
+const NOW = Date.parse('2026-12-17T10:00:00+05:30');
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 let n = 0;
-const e = (description: string, amountPaise: number, occurredAt = ++n, type: Entry['type'] = 'expense'): Entry => ({
-  clientId: `e${++n}`, bookId: 'b', type, amountPaise, occurredAt, description, note: '', tags: [], source: 'quick', updatedAt: 0, deletedAt: null,
+const e = (description: string, amountPaise: number, ago = 0, type: Entry['type'] = 'expense'): Entry => ({
+  clientId: `e${++n}`, bookId: 'b', type, amountPaise, occurredAt: NOW - ago, description, note: '', tags: [], source: 'quick', updatedAt: 0, deletedAt: null,
 });
+const words = (entries: Entry[], o = {}) => frequentWords(entries, { now: NOW, ...o }).map((c) => c.word);
 
 describe('frequentWords', () => {
-  it('starts with the starter words and no amounts', () => {
-    expect(frequentWords([])).toEqual(STARTER_WORDS.map((word) => ({ word, amountPaise: null })));
+  it('offers nothing a person has not logged', () => {
+    expect(frequentWords([], { now: NOW })).toEqual([]);
   });
-  it('puts used words first, with their usual amount', () => {
-    const out = frequentWords([e('Tea', 1500), e('tea', 2000), e('tea', 2000), e('rent', 100000)]);
-    expect(out[0]).toEqual({ word: 'tea', amountPaise: 2000 });
-    expect(out).toHaveLength(5);
-    expect(out.some((c) => c.word === 'rent')).toBe(false); // used once
+  it('offers a word after one use, with its amount', () => {
+    expect(frequentWords([e('cig', 2500), e('chai', 1500, HOUR)], { now: NOW })).toEqual([
+      { word: 'cig', amountPaise: 2500 },
+      { word: 'chai', amountPaise: 1500 },
+    ]);
   });
-  it('does not repeat a starter word in another case', () => {
-    const out = frequentWords([e('Chai', 1200), e('chai', 1200)]);
-    expect(out.filter((c) => c.word.toLowerCase() === 'chai')).toHaveLength(1);
-    expect(out[0].amountPaise).toBe(1200);
+  it('puts the word used more often first', () => {
+    expect(words([e('rent', 100, 2 * DAY), e('tea', 100, DAY), e('tea', 100, 2 * DAY), e('tea', 100, 3 * DAY)])[0]).toBe('tea');
   });
-  it('breaks a tie on amount by the newest', () => {
-    const out = frequentWords([e('bus', 3000, 1), e('bus', 4000, 2)]);
-    expect(out[0].amountPaise).toBe(4000);
+  it('lets a recent habit beat an old one', () => {
+    const old = [1, 2, 3].map((i) => e('lunch', 100, (100 + i) * DAY));
+    expect(words([...old, e('chai', 100, DAY), e('chai', 100, 2 * DAY)])[0]).toBe('chai');
   });
-  it('ignores income, deleted entries and long sentences', () => {
+  it('prefers what is bought at about this time of day', () => {
+    const morning = e('chai', 100, 3 * DAY); // 10:00, three days ago
+    const night = e('dinner', 100, 3 * DAY + 10 * HOUR); // midnight
+    expect(words([night, morning])[0]).toBe('chai');
+  });
+  it('puts words that have cost the typed amount first', () => {
+    const list = [e('chai', 1500, DAY), e('chai', 1500, 2 * DAY), e('bus', 4000, 3 * DAY)];
+    expect(words(list, { paise: 4000 })[0]).toBe('bus');
+    expect(words(list)[0]).toBe('chai');
+  });
+  it('knows the usual amount, newer payments counting for more', () => {
+    const list = [e('bus', 3000, 90 * DAY), e('bus', 3000, 80 * DAY), e('bus', 4000, DAY)];
+    expect(frequentWords(list, { now: NOW })[0].amountPaise).toBe(4000);
+  });
+  it('is not split by capital letters', () => {
+    expect(frequentWords([e('Tea', 100, DAY), e('tea', 100, 2 * DAY)], { now: NOW })).toHaveLength(1);
+  });
+  it('keeps income and expense words apart', () => {
+    const list = [e('Balance', 20000, 0, 'income'), e('chai', 1500)];
+    expect(words(list, { income: true })).toEqual(['Balance']);
+    expect(words(list)).toEqual(['chai']);
+  });
+  it('ignores deleted entries and long sentences', () => {
     const gone = { ...e('x', 100), deletedAt: 5 };
-    const out = frequentWords([e('salary', 5, 1, 'income'), e('salary', 5, 2, 'income'), gone, { ...gone }, e('a very long description here', 1), e('a very long description here', 1)]);
-    expect(out.map((c) => c.word)).toEqual(STARTER_WORDS);
+    expect(words([gone, e('a very long description here', 1)])).toEqual([]);
+  });
+  it('stops at the limit', () => {
+    expect(words(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((w) => e(w, 100)))).toHaveLength(5);
   });
 });

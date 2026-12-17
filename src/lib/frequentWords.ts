@@ -6,40 +6,53 @@ export interface WordChip {
   amountPaise: number | null;
 }
 
-/** Shown until the person's own words take their places. No amounts: nothing is known about them yet. */
-export const STARTER_WORDS = ['chai', 'bus', 'lunch', 'auto', 'milk'];
-
 const LONGEST = 16;
+const DAY_MS = 86_400_000;
+/** A use counts half as much for every month it is in the past, so what you do now outranks what you did long ago. */
+const HALF_LIFE_DAYS = 30;
+/** A use within this many hours of the same time of day counts half as much again: chai in the morning, lunch at noon. */
+const NEAR_HOURS = 2;
+/** When the amount on the pad is one this word has cost before, it is much likelier to be the one. */
+const SAME_AMOUNT_BOOST = 4;
+
+const hourOf = (ms: number): number => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(ms));
+
+const hoursApart = (a: number, b: number): number => {
+  const d = Math.abs(a - b);
+  return Math.min(d, 24 - d);
+};
 
 /**
- * The words used most, each with its usual amount: the one most often paid for it, the newest of those if tied.
- * A word counts once it has been used twice. Empty places are filled from the starter list.
+ * The words to offer, from what this person has logged and nothing else: every word used before, best first.
+ * Best is how often, how recently, and at about this time of day; and when an amount is already on the pad,
+ * the words that have cost exactly that come first. Each carries its usual amount: the one paid most, counting
+ * newer payments for more. `income` picks the words used on income instead of expenses.
  */
-export const frequentWords = (entries: Entry[], limit = 5): WordChip[] => {
-  const words = new Map<string, { word: string; uses: number; last: number; amounts: Map<number, { n: number; last: number }> }>();
+export const frequentWords = (
+  entries: Entry[],
+  { income = false, paise = 0, now = Date.now(), limit = 5 }: { income?: boolean; paise?: number; now?: number; limit?: number } = {},
+): WordChip[] => {
+  const hour = hourOf(now);
+  const words = new Map<string, { word: string; score: number; last: number; amounts: Map<number, number> }>();
   for (const e of entries) {
     const word = e.description.trim();
-    if (e.type !== 'expense' || !word || word.length > LONGEST || e.deletedAt) continue;
+    if ((e.type === 'income') !== income || !word || word.length > LONGEST || e.deletedAt) continue;
     const key = word.toLowerCase();
-    const w = words.get(key) ?? { word, uses: 0, last: 0, amounts: new Map() };
-    w.uses += 1;
+    const w = words.get(key) ?? { word, score: 0, last: 0, amounts: new Map() };
+    const age = Math.max(0, now - e.occurredAt) / DAY_MS;
+    const weight = 0.5 ** (age / HALF_LIFE_DAYS);
+    const nearTime = hoursApart(hourOf(e.occurredAt), hour) <= NEAR_HOURS;
+    w.score += weight * (nearTime ? 1.5 : 1);
     if (e.occurredAt >= w.last) {
       w.last = e.occurredAt;
       w.word = word;
     }
-    const a = w.amounts.get(e.amountPaise) ?? { n: 0, last: 0 };
-    a.n += 1;
-    a.last = Math.max(a.last, e.occurredAt);
-    w.amounts.set(e.amountPaise, a);
+    w.amounts.set(e.amountPaise, (w.amounts.get(e.amountPaise) ?? 0) + weight);
     words.set(key, w);
   }
-  const chips: WordChip[] = [...words.values()]
-    .filter((w) => w.uses > 1)
-    .sort((a, b) => b.uses - a.uses || b.last - a.last)
-    .map((w) => ({ word: w.word, amountPaise: [...w.amounts.entries()].sort((x, y) => y[1].n - x[1].n || y[1].last - x[1].last)[0][0] }));
-  const taken = new Set(chips.map((c) => c.word.toLowerCase()));
-  for (const word of STARTER_WORDS) {
-    if (!taken.has(word)) chips.push({ word, amountPaise: null });
-  }
-  return chips.slice(0, limit);
+  return [...words.values()]
+    .map((w) => ({ ...w, score: w.score * (paise > 0 && w.amounts.has(paise) ? SAME_AMOUNT_BOOST : 1) }))
+    .sort((a, b) => b.score - a.score || b.last - a.last)
+    .slice(0, limit)
+    .map((w) => ({ word: w.word, amountPaise: [...w.amounts.entries()].sort((x, y) => y[1] - x[1])[0][0] }));
 };

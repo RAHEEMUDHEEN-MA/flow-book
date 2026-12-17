@@ -66,7 +66,6 @@ export function HomeScreen(): ReactElement {
   const todays = useMemo(() => entries.filter((e) => dayKey(e.occurredAt) === today), [entries, today]);
   const spent = data ? todays.reduce((sum, e) => sum + (e.type === 'expense' ? e.amountPaise : 0), 0) : null;
   const total = useRoll(spent);
-  const words = useMemo(() => frequentWords(entries), [entries]);
   const knownTags = useMemo(() => [...new Set(entries.flatMap((e) => e.tags))].slice(0, 12), [entries]);
   const bookName = books.length > 1 ? new Map(books.map((b) => [b.clientId, b.name])) : null;
   useSettle(list, todays.map((e) => e.clientId).join());
@@ -78,6 +77,9 @@ export function HomeScreen(): ReactElement {
   }, [deleted]);
 
   const paise = padPaise(digits);
+  // From this person's own entries: with an amount on the pad, the words that cost that come first.
+  const incomeWords = Boolean(digits) && income;
+  const words = useMemo(() => frequentWords(entries, { income: incomeWords, paise }), [entries, incomeWords, paise]);
   // While typing, show exactly what was typed ("12." stays "12."), grouped the Indian way. It never animates.
   const [whole, fraction] = digits.split('.');
   const typed = `${income ? '+' : ''}${formatPaise(Number(whole || 0) * 100)}${fraction === undefined ? '' : `.${fraction}`}`;
@@ -172,7 +174,7 @@ export function HomeScreen(): ReactElement {
         ) : fresh ? (
           <span className="logged ui-appear">✓ Logged</span>
         ) : (
-          'Type an amount, or tap a usual one'
+          words.length > 0 ? 'Type an amount, or tap a usual one' : 'Type an amount'
         )}
       </Amount>
 
@@ -222,7 +224,7 @@ export function HomeScreen(): ReactElement {
         ) : (
           <>
             <div className="ui-chips">
-              {words.slice(0, 5).map((w) => (
+              {words.map((w) => (
                 <Chip
                   key={w.word}
                   word={w.word}
