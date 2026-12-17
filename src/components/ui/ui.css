@@ -281,3 +281,16 @@
 .ui-row-flat { border-bottom: 0; }
 .ui-row-body-item > * { flex: 1; min-width: 0; }
 .ui-sheet-note { margin: 0 0 var(--space-4); color: var(--ink-2); line-height: 1.5; }
+
+/* The install card: the app's icon, what you get, one button. Frosted like the other cards, with a faint accent tint. */
+.ui-install { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3) var(--space-4); align-items: center; padding: var(--space-4); border-radius: var(--radius-card); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), color-mix(in srgb, var(--surface) 62%, transparent); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 1px var(--line); }
+.ui-install-icon { width: 56px; height: 56px; border-radius: 14px; box-shadow: 0 0 0 1px var(--line), 0 4px 12px rgb(0 0 0 / 0.12); }
+.ui-install-text h2 { margin: 0 0 2px; font-size: var(--text-m); font-weight: var(--weight-heavy); letter-spacing: -0.01em; }
+.ui-install-text p { margin: 0; font-size: var(--text-s); color: var(--ink-2); line-height: 1.45; }
+.ui-install .ui-btn { grid-column: 1 / -1; }
+.ui-install-steps { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.ui-install-steps li { display: flex; align-items: center; gap: var(--space-4); line-height: 1.4; }
+.ui-install-glyph { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--well, color-mix(in srgb, var(--ink) 6%, transparent)); color: var(--accent); }
+.ui-install-glyph-icon { padding: 0; border-radius: 10px; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ui-install { background: var(--surface); } }
+@media (prefers-reduced-transparency: reduce) { .ui-install { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }

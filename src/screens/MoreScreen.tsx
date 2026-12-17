@@ -4,7 +4,7 @@ import { deleteAccount, newRecoveryCode, signOut, syncNow, useAccount } from '..
 import { ApiError, Unreachable } from '../lib/api';
 import { RecoveryEntry } from '../components/RecoveryEntry';
 import { useThemePref, type ThemePref } from '../app/themePref';
-import { InstallItem } from '../components/InstallItem';
+import { InstallCard } from '../components/InstallCard';
 import { SignInCard } from '../components/SignInCard';
 import { Group, GroupPad, Item } from '../components/ui/Group';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -147,6 +147,7 @@ export function MoreScreen(): ReactElement {
   return (
     <main className="page">
       <PageHeader title="More" />
+      <InstallCard />
       <SignInCard />
       <AccountCard />
       {!account && guestName && (
@@ -160,7 +161,6 @@ export function MoreScreen(): ReactElement {
         </GroupPad>
       </Group>
       <Group title="App">
-        <InstallItem />
         <UpdateItems />
         <Item label="Privacy" href="/privacy.html" chevron />
       </Group>
