@@ -78,6 +78,12 @@ function AccountCard(): ReactElement | null {
         <Item label="Sign out" onClick={() => void signOut()} />
         {!expired && (
           <Item
+            label="Sign out of all phones"
+            onClick={() => signOut(true).catch(() => setError('Could not sign out everywhere just now. Check your connection.'))}
+          />
+        )}
+        {!expired && (
+          <Item
             label={confirming ? 'Tap again to delete your account and all entries' : 'Delete account'}
             tone="danger"
             onClick={() => {

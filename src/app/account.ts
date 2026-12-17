@@ -157,15 +157,21 @@ const forget = async () => {
   set({ account: null, guestName: null, expired: false, status: 'idle', syncedAt: null });
 };
 
-/** Sends what is waiting, ends the session and clears the phone. */
-export const signOut = async (): Promise<void> => {
+/**
+ * Sends what is waiting, ends the session and clears the phone. With `everywhere`, every other phone signed in to the
+ * account is signed out too; that needs the server, so if it can't be reached this throws and nothing changes.
+ */
+export const signOut = async (everywhere = false): Promise<void> => {
   await syncNow();
   const waiting = (await store.listOutbox()).length;
+  if (everywhere && !window.confirm('This signs out every phone signed in to this account, including this one. Continue?')) return;
   if (state.account?.guest && !window.confirm('You are a guest. Signing out removes your entries from this phone, and only your recovery code can bring them back. Sign out anyway?')) return;
   if (waiting && !window.confirm(`${waiting} changes are not backed up yet and will be lost. Sign out anyway?`)) return;
   try {
-    await send('POST', '/auth/logout', {});
+    await send('POST', everywhere ? '/auth/logout-all' : '/auth/logout', {});
   } catch (error) {
+    // Signing out of one phone still works offline; signing out of all of them can't.
+    if (everywhere && !(error instanceof ApiError && error.status === 401)) throw error;
     console.error('Could not reach the server to sign out', error);
   }
   await forget();
