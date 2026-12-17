@@ -90,7 +90,7 @@
 .ui-swipe-btn:active { transform: scale(0.96); transition-duration: 0ms; }
 .ui-swipe-edit { left: 0; background: var(--accent); color: var(--on-accent); }
 .ui-swipe-delete { right: 0; background: var(--danger); color: var(--surface); }
-.ui-row-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--bg); color: var(--ink-2); }
+.ui-row-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink-2); }
 .ui-row-icon.ui-income { color: var(--income); }
 .ui-row-title { display: block; font-weight: var(--weight-strong); overflow-wrap: anywhere; }
 .ui-row-meta { display: block; font-size: var(--text-s); color: var(--ink-2); }
@@ -134,7 +134,7 @@
    into the white. The focus ring and an error carry the colour. */
 .ui-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-4); }
 .ui-field label { padding-left: 2px; font-size: var(--text-s); font-weight: var(--weight-strong); color: var(--ink-2); letter-spacing: 0.01em; }
-.ui-input, .ui-field input, .ui-field select, .ui-field textarea { width: 100%; min-width: 0; height: var(--control); padding: 0 var(--space-4); font: inherit; font-size: var(--text-m); font-weight: var(--weight-regular); color: var(--ink); background-color: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); transition: border-color 150ms, box-shadow 150ms; }
+.ui-input, .ui-field input, .ui-field select, .ui-field textarea { width: 100%; min-width: 0; height: var(--control); padding: 0 var(--space-4); font: inherit; font-size: var(--text-m); font-weight: var(--weight-regular); color: var(--ink); background-color: color-mix(in srgb, var(--surface) 62%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border: 1px solid var(--line); border-radius: var(--radius-m); transition: border-color 150ms, box-shadow 150ms; }
 .ui-sheet .ui-field input, .ui-sheet .ui-field select, .ui-sheet .ui-field textarea, .ui-group-body .ui-input, .ui-group-body .ui-field input { background-color: var(--well); }
 .ui-input::placeholder, .ui-field input::placeholder, .ui-field textarea::placeholder { color: var(--ink-2); opacity: 0.6; }
 .ui-field textarea { height: auto; padding: var(--space-3) var(--space-4); resize: none; }
@@ -200,7 +200,7 @@
 /* Group and Item: a titled set of rows on one surface */
 .ui-group { display: flex; flex-direction: column; gap: var(--space-2); }
 .ui-group-title { margin: 0; padding: 0 var(--space-4); font-size: var(--text-s); font-weight: var(--weight-strong); color: var(--ink-2); letter-spacing: 0.01em; }
-.ui-group-body { overflow: hidden; border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.ui-group-body { overflow: hidden; border-radius: var(--radius-card); }
 .ui-group-body > * + * { border-top: 1px solid var(--line); }
 .ui-group-foot { margin: 0; padding: 0 var(--space-4); font-size: var(--text-s); color: var(--ink-2); }
 .ui-group-pad { padding: var(--space-4); }
@@ -226,7 +226,7 @@
 .ui-item .ui-spinner { color: var(--ink-2); }
 
 /* Segmented: exclusive choices on one track */
-.ui-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: var(--radius-m); background: color-mix(in srgb, var(--ink) 6%, var(--bg)); }
+.ui-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: var(--radius-m); background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .ui-seg button { min-height: 40px; border-radius: 11px; font-size: 0.9375rem; font-weight: var(--weight-strong); color: var(--ink-2); touch-action: manipulation; transition: transform var(--dur-press) var(--ease-out), color 150ms; }
 .ui-seg button:active { transform: scale(0.97); transition-duration: 0ms; }
 .ui-seg button[aria-pressed='true'] { background: var(--raised); color: var(--ink); box-shadow: 0 0 0 0.5px var(--line), 0 1px 3px rgb(0 0 0 / 0.12); }
@@ -251,7 +251,7 @@
 @media (prefers-reduced-motion: reduce) { .ui-navbar { transition: none; transform: none; } }
 
 /* Summary: three figures side by side */
-.ui-summary { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.ui-summary { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: var(--radius-card); }
 .ui-summary > div { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-4); }
 .ui-summary > div + div { border-left: 1px solid var(--line); }
 .ui-stat-label { font-size: var(--text-s); color: var(--ink-2); }
@@ -261,3 +261,8 @@
 @media (prefers-reduced-transparency: reduce) { .ui-panel { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ui-sheet { background: var(--surface); } }
 @media (prefers-reduced-transparency: reduce) { .ui-sheet { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+
+/* Cards on the page are frosted: the surface at about two thirds, blurred over the wash, with a light edge on top. */
+.ui-group-body, .ui-summary { background: color-mix(in srgb, var(--surface) 62%, transparent); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 1px var(--line); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ui-group-body, .ui-summary, .ui-input, .ui-field input, .ui-field select, .ui-field textarea { background-color: var(--surface); } }
+@media (prefers-reduced-transparency: reduce) { .ui-group-body, .ui-summary, .ui-input, .ui-field input, .ui-field select, .ui-field textarea { background-color: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }
