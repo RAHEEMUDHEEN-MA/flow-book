@@ -5,6 +5,8 @@ import { reducedMotion, toMs, token } from './motion';
 /** Pulled down this far (a quarter of the sheet), or flicked down this fast (pixels per millisecond), it closes. */
 const CLOSE_AT = 0.25;
 const CLOSE_SPEED = 0.6;
+/** A sheet opened by a long press appears under the finger, and lifting it lands a click on the scrim. */
+const SETTLE_MS = 500;
 
 /**
  * A panel that slides up from the bottom. It closes by swiping down, on the scrim, Escape, Close or the phone's
@@ -15,6 +17,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   close.current = onClose;
   const panel = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
+  const openedAt = useRef(Date.now());
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
     const onPop = () => close.current();
@@ -100,7 +103,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 
   return createPortal(
     <>
-      <div className="ui-scrim" ref={scrim} onClick={onClose} />
+      <div className="ui-scrim" ref={scrim} onClick={() => Date.now() - openedAt.current > SETTLE_MS && onClose()} />
       <div className="ui-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={panel}>
         <div className="ui-grip" />
         <div className="ui-sheet-head">

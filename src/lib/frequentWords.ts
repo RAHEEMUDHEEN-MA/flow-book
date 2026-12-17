@@ -1,3 +1,4 @@
+import { EMPTY_PREFS, wordKey, type ChipPrefs } from './chipPrefs';
 import type { Entry } from './store/store';
 
 export interface WordChip {
@@ -5,6 +6,9 @@ export interface WordChip {
   /** What this word usually costs, or null when nothing has been logged with it. */
   amountPaise: number | null;
 }
+
+/** Offered, with no amount, to fill places the person's own words have not filled yet. */
+export const STARTER_WORDS = ['chai', 'bus', 'lunch', 'auto', 'milk'];
 
 const LONGEST = 16;
 const DAY_MS = 86_400_000;
@@ -23,14 +27,15 @@ const hoursApart = (a: number, b: number): number => {
 };
 
 /**
- * The words to offer, from what this person has logged and nothing else: every word used before, best first.
+ * The words to offer. First the ones the person pinned; then every word they have used, best first;
+ * then, only for places still empty, the starter words. Removed words are left out.
  * Best is how often, how recently, and at about this time of day; and when an amount is already on the pad,
  * the words that have cost exactly that come first. Each carries its usual amount: the one paid most, counting
  * newer payments for more. `income` picks the words used on income instead of expenses.
  */
 export const frequentWords = (
   entries: Entry[],
-  { income = false, paise = 0, now = Date.now(), limit = 5 }: { income?: boolean; paise?: number; now?: number; limit?: number } = {},
+  { income = false, paise = 0, now = Date.now(), limit = 5, prefs = EMPTY_PREFS }: { income?: boolean; paise?: number; now?: number; limit?: number; prefs?: ChipPrefs } = {},
 ): WordChip[] => {
   const hour = hourOf(now);
   const words = new Map<string, { word: string; score: number; last: number; amounts: Map<number, number> }>();
@@ -50,9 +55,16 @@ export const frequentWords = (
     w.amounts.set(e.amountPaise, (w.amounts.get(e.amountPaise) ?? 0) + weight);
     words.set(key, w);
   }
-  return [...words.values()]
+  const usual = (key: string, amounts: Map<number, number>) => prefs.amounts[key] ?? [...amounts.entries()].sort((x, y) => y[1] - x[1])[0][0];
+  const own: Array<WordChip & { key: string }> = [...words.values()]
+    .filter((w) => !prefs.hidden.includes(wordKey(w.word)))
     .map((w) => ({ ...w, score: w.score * (paise > 0 && w.amounts.has(paise) ? SAME_AMOUNT_BOOST : 1) }))
     .sort((a, b) => b.score - a.score || b.last - a.last)
-    .slice(0, limit)
-    .map((w) => ({ word: w.word, amountPaise: [...w.amounts.entries()].sort((x, y) => y[1] - x[1])[0][0] }));
+    .map((w) => ({ key: wordKey(w.word), word: w.word, amountPaise: usual(wordKey(w.word), w.amounts) }));
+  const starters: Array<WordChip & { key: string }> = income
+    ? []
+    : STARTER_WORDS.filter((w) => !prefs.hidden.includes(w) && !words.has(w)).map((w) => ({ key: w, word: w, amountPaise: prefs.amounts[w] ?? null }));
+  const all = [...own, ...starters];
+  const pinned = prefs.pinned.flatMap((key) => all.find((c) => c.key === key) ?? []);
+  return [...pinned, ...all.filter((c) => !prefs.pinned.includes(c.key))].slice(0, limit).map(({ word, amountPaise }) => ({ word, amountPaise }));
 };

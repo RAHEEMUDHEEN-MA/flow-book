@@ -2,7 +2,9 @@
 // typed saves its usual amount in one tap. Everything is kept on the phone, so nothing here waits for a network.
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
+import { useChipPrefs } from '../app/useChipPrefs';
 import { useData } from '../app/useStore';
+import { ChipSheet } from '../components/ChipSheet';
 import { EntrySheet } from '../components/EntrySheet';
 import { Amount } from '../components/ui/Amount';
 import { Button } from '../components/ui/Button';
@@ -15,6 +17,7 @@ import { Status } from '../components/ui/Status';
 import { UndoBar } from '../components/ui/UndoBar';
 import { useRoll } from '../components/ui/useRoll';
 import { useSettle } from '../components/ui/useSettle';
+import { clearAmount, hide, pin, setAmount, unhide, unpin, wordKey } from '../lib/chipPrefs';
 import { dayKey, timeLabel } from '../lib/day';
 import { label, signed } from '../lib/entryText';
 import { frequentWords } from '../lib/frequentWords';
@@ -55,6 +58,8 @@ export function HomeScreen(): ReactElement {
   const [error, setError] = useState('');
   const [fresh, setFresh] = useState<string | null>(null);
   const [open, setOpen] = useState<Entry | null>(null);
+  const [prefs, changePrefs] = useChipPrefs();
+  const [holding, setHolding] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<{ id: string; text: string } | null>(null);
   const undone = useRef({ id: '', digits: '', income: false });
   const pad = useRef({ digits, income });
@@ -79,7 +84,7 @@ export function HomeScreen(): ReactElement {
   const paise = padPaise(digits);
   // From this person's own entries: with an amount on the pad, the words that cost that come first.
   const incomeWords = Boolean(digits) && income;
-  const words = useMemo(() => frequentWords(entries, { income: incomeWords, paise }), [entries, incomeWords, paise]);
+  const words = useMemo(() => frequentWords(entries, { income: incomeWords, paise, prefs }), [entries, incomeWords, paise, prefs]);
   // While typing, show exactly what was typed ("12." stays "12."), grouped the Indian way. It never animates.
   const [whole, fraction] = digits.split('.');
   const typed = `${income ? '+' : ''}${formatPaise(Number(whole || 0) * 100)}${fraction === undefined ? '' : `.${fraction}`}`;
@@ -93,6 +98,7 @@ export function HomeScreen(): ReactElement {
       return;
     }
     const before = { digits, income };
+    if (what) changePrefs((p) => unhide(p, what));
     // The pad is clear at once, so the next amount can start while this one is written.
     setDigits('');
     setIncome(false);
@@ -230,6 +236,7 @@ export function HomeScreen(): ReactElement {
                   word={w.word}
                   amount={!digits && w.amountPaise !== null ? formatPaise(w.amountPaise) : undefined}
                   onClick={() => save(w.word, 'chip', w.amountPaise)}
+                  onHold={() => setHolding(w.word)}
                 />
               ))}
               <Chip word="Other…" other onClick={() => (paise ? setOther(true) : setError('Type an amount first'))} />
@@ -246,6 +253,19 @@ export function HomeScreen(): ReactElement {
         )}
       </div>
 
+      {holding && (
+        <ChipSheet
+          word={holding}
+          amountPaise={words.find((w) => w.word === holding)?.amountPaise ?? null}
+          pinned={prefs.pinned.includes(wordKey(holding))}
+          amountSet={wordKey(holding) in prefs.amounts}
+          onPin={() => (changePrefs((p) => (p.pinned.includes(wordKey(holding)) ? unpin(p, holding) : pin(p, holding))), setHolding(null))}
+          onAmount={(paise) => (changePrefs((p) => setAmount(p, holding, paise)), setHolding(null))}
+          onClearAmount={() => (changePrefs((p) => clearAmount(p, holding)), setHolding(null))}
+          onRemove={() => (changePrefs((p) => hide(p, holding)), setHolding(null))}
+          onClose={() => setHolding(null)}
+        />
+      )}
       {open && <EntrySheet entry={open} books={books} knownTags={knownTags} onClose={() => setOpen(null)} onDelete={() => remove(open)} />}
     </main>
   );
