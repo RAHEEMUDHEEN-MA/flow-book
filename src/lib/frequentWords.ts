@@ -8,13 +8,13 @@ export interface WordChip {
 }
 
 /** Offered, with no amount, to fill places the person's own words have not filled yet. */
-export const STARTER_WORDS = ['chai', 'bus', 'lunch', 'auto', 'milk'];
+export const STARTER_WORDS = ['tea', 'bus', 'lunch', 'auto', 'milk'];
 
 const LONGEST = 16;
 const DAY_MS = 86_400_000;
 /** A use counts half as much for every month it is in the past, so what you do now outranks what you did long ago. */
 const HALF_LIFE_DAYS = 30;
-/** A use within this many hours of the same time of day counts half as much again: chai in the morning, lunch at noon. */
+/** A use within this many hours of the same time of day counts half as much again: tea in the morning, lunch at noon. */
 const NEAR_HOURS = 2;
 /** When the amount on the pad is one this word has cost before, it is much likelier to be the one. */
 const SAME_AMOUNT_BOOST = 4;
