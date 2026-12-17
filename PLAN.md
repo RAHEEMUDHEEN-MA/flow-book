@@ -58,7 +58,8 @@ Taken from `brugo_ams/brugo_ams_student`:
 
 - Plain CSS with design tokens (`--brand`, `--surface`, `--text-2` and so on) in one stylesheet. Light and dark follow the phone, or a choice under More, applied in `index.html` before the first paint. Tailwind is dropped.
 - Phone first: one column, at most 560 px wide, safe-area insets respected.
-- A sticky blurred top bar and a bottom tab bar. Proposed tabs: Home (quick add and recent entries), Books, More.
+- Home is keypad first: the amount is the hero, a boxless keypad sits under it, and a Save button says what it saves. Entries wait in a pull-up panel (peek, half, full; moved only by its handle). A book pill at the top changes the book; the avatar opens More. Other screens keep a top bar. A floating blurred tab bar: Home, Books, More.
+- Layered greys: a soft grey page with white surfaces (true black page in dark mode), and a visible edge on both layers. Entries carry a category icon, worked out from the tags or the word (`src/lib/category.ts`).
 - Bottom sheets for details and editing. The phone's Back button closes them.
 - Hash routes, so Back and reload keep the place.
 - Pull to refresh, skeleton placeholders, inline SVG icons, no UI library.

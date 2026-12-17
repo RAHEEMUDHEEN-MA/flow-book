@@ -65,10 +65,10 @@ export function Components(): ReactElement {
           <button type="button" className="ui-key" data-state="focus">
             9
           </button>
-          <button type="button" className="ui-key ui-key-save" data-ready data-state="pressed">
-            Save
-          </button>
         </div>
+        <button type="button" className="ui-save" data-ready data-state="pressed">
+          Save ₹120
+        </button>
       </State>
       <State name="disabled">
         <Keypad onChange={noop} onSave={noop} ready={false} disabled />

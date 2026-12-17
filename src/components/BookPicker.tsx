@@ -21,6 +21,9 @@ export function BookPicker({ books, current, onClose }: { books: Book[]; current
           />
         ))}
       </div>
+      <a className="ui-btn ui-btn-link ui-gap-top" href="#/books" onClick={onClose}>
+        Manage books
+      </a>
     </Sheet>
   );
 }
