@@ -88,14 +88,13 @@
 .ui-row[data-swipe] .ui-row-body { background: var(--surface); }
 /* Swipe actions are glass tinted with their meaning, not solid blocks. They grow into view with the swipe (--p, 0 to 1);
    Delete fills in solid once the swipe is far enough that letting go will delete (data-armed). */
-.ui-swipe-btn { --tone: var(--accent); position: absolute; top: var(--space-1); bottom: var(--space-1); width: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: var(--radius-m); font-size: 0.75rem; font-weight: var(--weight-heavy); letter-spacing: 0.01em; line-height: 1; overflow: hidden; white-space: nowrap; color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent); -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px color-mix(in srgb, var(--tone) 28%, transparent); transition: transform var(--dur-press) var(--ease-out), background-color 160ms, color 160ms; }
+.ui-swipe-btn { --tone: var(--accent); position: absolute; top: 3px; bottom: 3px; width: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; font-size: 0.75rem; font-weight: var(--weight-heavy); letter-spacing: 0.01em; line-height: 1; overflow: hidden; white-space: nowrap; color: var(--tone); background: color-mix(in srgb, var(--tone) 22%, var(--surface)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 70%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--tone) 38%, transparent); transition: transform var(--dur-press) var(--ease-out), background-color 160ms, color 160ms; }
 .ui-swipe-btn > * { transform: scale(calc(0.6 + 0.4 * var(--p, 0))); opacity: calc(0.2 + 0.8 * var(--p, 0)); transition: transform 140ms var(--ease-out), opacity 140ms; }
 .ui-swipe-btn:active { transform: scale(0.96); transition-duration: 0ms; }
 .ui-swipe-edit { left: 0; --tone: var(--accent); }
 .ui-swipe-delete { right: 0; --tone: var(--danger); }
 .ui-row[data-armed] .ui-swipe-delete { background: var(--danger); color: var(--surface); }
 .ui-row[data-armed] .ui-swipe-delete svg { transform: scale(1.18) rotate(-8deg); transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ui-swipe-btn { background: color-mix(in srgb, var(--tone) 16%, var(--surface)); } }
 @media (prefers-reduced-motion: reduce) { .ui-swipe-btn > *, .ui-row[data-armed] .ui-swipe-delete svg { transition: none; transform: none; } }
 .ui-row-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink-2); }
 .ui-row-icon.ui-income { color: var(--income); }

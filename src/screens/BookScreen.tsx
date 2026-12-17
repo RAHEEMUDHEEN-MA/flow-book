@@ -106,6 +106,7 @@ export function BookScreen({ id }: { id: string }): ReactElement {
               <Button kind="primary" block type="submit">
                 Save name
               </Button>
+              {id === current && <p className="ui-sheet-note">Quick add saves into this book, so it can’t be deleted. Make another book the quick-add book first, then come back.</p>}
               {id !== current && (
                 <>
                   <Button
