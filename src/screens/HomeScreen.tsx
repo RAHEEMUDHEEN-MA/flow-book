@@ -367,6 +367,7 @@ export function HomeScreen(): ReactElement {
               }}
               onSave={() => save('', 'quick')}
               ready={paise > 0}
+              saveLabel={paise > 0 ? `Save ${income ? '+' : ''}${formatPaise(paise)}` : 'Type an amount'}
             />
           </>
         )}
