@@ -32,18 +32,24 @@ Open questions, to ask the owner:
 
 ## Current state
 
-On 16 Dec 2026:
+Checked against the code on 17 Dec 2026 (`main`, `dev` and `origin/main` are all at d24e605; `npm test` passes, 187 tests in 13 files).
 
-- Live at flowbook.brugobyte.com: quick add only, as static files.
-- Built on `dev`, not yet live: editing, word memory, books, the server, sign-in and sync, Docker packaging. See "Proposed order of work".
-- React 18, TypeScript, Vite, vite-plugin-pwa, plain CSS. Entries in IndexedDB. Server in `server/` with Fastify and SQLite. Tests with Vitest (`npm test`).
-- Firebase, Tailwind and the router have been removed.
+- Live at flowbook.brugobyte.com: still the static build only. The `deploy-vps.yml` workflow runs lint, tests and build on every push to `main`, then rsyncs `dist/`. The server is on `main` but not deployed.
+- Built and merged: quick add with a keypad, usual words and starter words (chips can be pinned, given an amount or removed by holding), word memory, editing in a bottom sheet that closes by swiping down, books, the Fastify + SQLite server, sign-in and sync, install card, persistent-storage request (on Home), Docker packaging, and the privacy page (`public/privacy.html`).
+- Added since the plan: the redesign (design tokens, components, motion, logo B), and "Check for updates" under More, with a dot, a line on Home, a quiet check, and the version and release time.
+- React 18, TypeScript, Vite, vite-plugin-pwa, plain CSS. Entries in IndexedDB. Tests with Vitest (`npm test`). Firebase, Tailwind and the router are gone.
+- Sign-out warns about unsynced changes and "Delete account" is under More. The login endpoint is rate-limited; logout, sync and account deletion are not.
+- API tests cover isolation between users and account deletion (`server/app.test.ts`).
+- `origin/production` is an old Firebase-era branch, no longer used by any workflow. Delete it when the owner agrees.
 
 Not done:
 
-- Google sign-in has never run against Google: it needs a client ID. The redirect mode for the iPhone home-screen app is not built.
+- Google sign-in has never run against Google: no client ID is set (`VITE_GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_ID`), so the sign-in card stays hidden. The redirect mode for the iPhone home-screen app (with the `g_csrf_token` check) is not built.
 - Attachments.
-- Pull to refresh, skeleton placeholders and the `version.json` update bar: the app updates itself instead.
+- Pull to refresh and skeleton placeholders. The `version.json` update bar was replaced by the service-worker update and the "Check for updates" row.
+- The Docker deploy is not wired to `main`: `publish-server.yml` is manual-only, and no workflow runs `deploy/deploy-flow-book`.
+- Off-server backups and a restore test (scripts exist in `deploy/`; the owner sets them up).
+- Phase 3 has not been started.
 
 ## UI approach
 
@@ -139,9 +145,9 @@ Same strategy as BruGo AMS, decided by the owner. `main` is production: every pu
 
 1. Parser. 2. Money helpers. 3. Word memory. 4. On-phone store. 5. Quick-add screen. 6. Edit sheet, install card, persistent storage. 7. Server and SQLite. 8. Google sign-in. 9. Sync API and isolation tests. 10. Sync engine. 11. Books and More screens, service worker. 12. Firebase removed. 13. Docker, deploy and backup scripts.
 
-Done on 16 Dec 2026: steps 1 to 12, and the files of step 13. In the code, migrations are SQL strings in `server/db.ts`, the sync and account API is `/api/auth/*`, `/api/sync` and `/api/account` (one sync endpoint instead of one per kind of record), and keys are `(user_id, client_id)` with a change counter per user.
+Done by 17 Dec 2026, checked in the code: steps 1 to 12, and the files of step 13. In the code, migrations are SQL strings in `server/db.ts`, the sync and account API is `/api/auth/*`, `/api/sync` and `/api/account` (one sync endpoint instead of one per kind of record), and keys are `(user_id, client_id)` with a change counter per user.
 
-Left, for the owner (`deploy/README.md`): create the Google client ID, prepare the server, point nginx at it, set up off-server backups and test a restore. Then switch deploys to the Docker workflow.
+Left, for the owner (`deploy/README.md`): create the Google client ID, publish the consent screen, prepare the server, point nginx at it, set up off-server backups and test a restore. Then switch deploys to the Docker workflow.
 
 ### Done when
 
