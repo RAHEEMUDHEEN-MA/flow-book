@@ -115,7 +115,7 @@
 .ui-empty .ui-empty-hint { margin-top: var(--space-1); font-weight: var(--weight-regular); color: var(--ink-2); }
 
 /* Sheet and fields */
-.ui-scrim { touch-action: none; position: fixed; inset: 0; z-index: 50; background: var(--scrim); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: ui-fade var(--dur-sheet) var(--ease-out); }
+.ui-scrim { touch-action: none; position: fixed; inset: 0; z-index: 50; background: var(--scrim); animation: ui-fade var(--dur-sheet) var(--ease-out); }
 .ui-sheet { position: fixed; left: 0; right: 0; bottom: var(--keyboard, 0px); z-index: 51; max-width: 560px; max-height: calc(90dvh - var(--keyboard, 0px)); margin: 0 auto; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; padding: var(--space-2) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-radius: var(--radius-l) var(--radius-l) 0 0; animation: ui-rise var(--dur-sheet) var(--ease-out); }
 .ui-sheet:focus { outline: none; }
 .ui-grip { width: 40px; height: 4px; margin: var(--space-2) auto var(--space-3); border-radius: var(--radius-full); background: var(--line); }
