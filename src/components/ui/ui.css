@@ -262,7 +262,12 @@
 .ui-summary > div { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-4); }
 .ui-summary > div + div { border-left: 1px solid var(--line); }
 .ui-stat-label { font-size: var(--text-s); color: var(--ink-2); }
-.ui-stat-value { font-size: var(--text-l); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ui-stat-value { font-size: var(--text-l); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* One figure per line: the label on the left, the amount on the right, so even a crore fits. */
+.ui-summary[data-stack] { grid-template-columns: 1fr; }
+.ui-summary[data-stack] > div { flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.ui-summary[data-stack] > div + div { border-left: 0; border-top: 1px solid var(--line); }
+.ui-summary[data-stack] .ui-stat-value { font-size: var(--text-l); }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ui-panel { background: var(--surface); } }
 @media (prefers-reduced-transparency: reduce) { .ui-panel { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }

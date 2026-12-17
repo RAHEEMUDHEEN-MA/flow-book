@@ -45,6 +45,8 @@ export function BookScreen({ id }: { id: string }): ReactElement {
     );
   }
   const t = totals(inBook);
+  // Three side by side while the figures are short; once one is long, one per line, so no figure is ever broken in two.
+  const stacked = [t.income, t.expense, t.net].some((v) => formatPaise(v).length > 8);
 
   const rename = (event: FormEvent) => {
     event.preventDefault();
@@ -66,7 +68,7 @@ export function BookScreen({ id }: { id: string }): ReactElement {
           },
         }}
       />
-      <div className="ui-summary">
+      <div className="ui-summary" data-stack={stacked || undefined}>
         <div>
           <span className="ui-stat-label">In</span>
           <span className="ui-stat-value ui-income">{formatPaise(t.income)}</span>
