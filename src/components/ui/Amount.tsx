@@ -1,15 +1,16 @@
 import type { ReactElement, ReactNode } from 'react';
 import { fit } from './fit';
 
-/** The rupee sign is drawn small and raised, so the digits are the one big thing. A sign before it stays full size. */
+/** The rupee sign, and a + or − before it, are drawn small and raised together, so the digits are the one big thing. */
 function Money({ text }: { text: string }): ReactElement {
   const at = text.indexOf('₹');
   if (at < 0) return <>{text}</>;
   return (
     <span aria-label={text}>
       <span aria-hidden="true">
-        {text.slice(0, at)}
-        <span className="ui-rupee">₹</span>
+        <span className="ui-rupee">
+          {text.slice(0, at)}₹
+        </span>
         {text.slice(at + 1)}
       </span>
     </span>
