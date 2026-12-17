@@ -4,7 +4,11 @@ import { paiseToInput } from '../lib/money';
 import { parseQuickAdd } from '../lib/quickAdd/parse';
 import { store, type Book, type Entry } from '../lib/store/store';
 import { parseTags } from '../lib/wordMemory';
-import { Sheet } from './Sheet';
+import { Button } from './ui/Button';
+import { Chip } from './ui/Chip';
+import { Field } from './ui/Field';
+import { Sheet } from './ui/Sheet';
+import { Status } from './ui/Status';
 
 /** Everything about one entry, all optional to touch. */
 export function EntrySheet({
@@ -63,68 +67,51 @@ export function EntrySheet({
 
   return (
     <Sheet title="Edit entry" onClose={onClose}>
-      <form className="form" onSubmit={(e) => void save(e)}>
-        <div className="segmented">
+      <form onSubmit={(e) => void save(e)}>
+        <div className="ui-choice" role="group" aria-label="Type">
           {(['expense', 'income'] as const).map((t) => (
-            <button type="button" key={t} aria-pressed={type === t} onClick={() => setType(t)}>
-              {t === 'expense' ? 'Expense' : 'Income'}
-            </button>
+            <Chip key={t} word={t === 'expense' ? 'Expense' : 'Income'} aria-pressed={type === t} onClick={() => setType(t)} />
           ))}
         </div>
-        <label>
-          Amount
-          <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
-        </label>
-        <label>
-          What
-          <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} />
-        </label>
-        <label>
-          When
-          <input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} required />
-        </label>
-        <label>
-          Tags
-          <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="food, travel" autoCapitalize="none" maxLength={200} />
-        </label>
+        <Field label="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" error={error.startsWith('Enter') ? error : undefined} />
+        <Field label="What" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} />
+        <Field label="When" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} required error={error === 'Check the date' ? error : undefined} />
+        <Field label="Tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="food, travel" autoCapitalize="none" maxLength={200} />
         {knownTags.length > 0 && (
-          <div className="chips">
+          <div className="ui-tags">
             {knownTags.map((t) => (
-              <button
-                type="button"
+              <Chip
                 key={t}
-                className="chip"
+                word={t}
                 aria-pressed={chosen.includes(t)}
                 onClick={() => setTags((chosen.includes(t) ? chosen.filter((x) => x !== t) : [...chosen, t]).join(', '))}
-              >
-                {t}
-              </button>
+              />
             ))}
           </div>
         )}
         {books.length > 1 && (
-          <label>
-            Book
-            <select value={bookId} onChange={(e) => setBookId(e.target.value)}>
+          <div className="ui-field">
+            <label htmlFor="entry-book">Book</label>
+            <select id="entry-book" value={bookId} onChange={(e) => setBookId(e.target.value)}>
               {books.map((b) => (
                 <option key={b.clientId} value={b.clientId}>
                   {b.name}
                 </option>
               ))}
             </select>
-          </label>
+          </div>
         )}
-        <label>
-          Note
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} />
-        </label>
-        {error && <p className="quick-note bad">{error}</p>}
-        <button className="btn primary block" type="submit">
+        <div className="ui-field">
+          <label htmlFor="entry-note">Note</label>
+          <textarea id="entry-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} />
+        </div>
+        {error === 'Could not save on this phone' && <Status tone="error">{error}</Status>}
+        <Button kind="primary" block type="submit">
           Save
-        </button>
-        <button className="btn danger block" type="button" onClick={onDelete}>
+        </Button>
+        <Button kind="danger" block type="button" onClick={onDelete} className="ui-gap-top">
           Delete
-        </button>
+        </Button>
       </form>
     </Sheet>
   );

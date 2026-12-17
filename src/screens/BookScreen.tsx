@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from 'react';
 import { useData } from '../app/useStore';
 import { EntryList } from '../components/EntryList';
-import { Sheet } from '../components/Sheet';
+import { Sheet } from '../components/ui/Sheet';
 import { totals } from '../lib/entryText';
 import { formatPaise } from '../lib/money';
 import { store } from '../lib/store/store';

@@ -27,7 +27,10 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; background: var(--bg); }
-body { overscroll-behavior-y: contain; }
+/* An app, not a page: nothing drags sideways, the edges don't bounce, and a double tap doesn't zoom. */
+html, body { overflow-x: hidden; overscroll-behavior: none; touch-action: pan-y; }
+body { -webkit-touch-callout: none; }
+input, textarea, select { -webkit-touch-callout: default; -webkit-user-select: text; user-select: text; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 h1, p { margin: 0; }
