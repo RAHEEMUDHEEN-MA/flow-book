@@ -1,13 +1,17 @@
 // The server and the app's own store and sync code, together, with a stand-in for Google.
 
 import 'fake-indexeddb/auto';
+import Database from 'better-sqlite3';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ApiError, type Send } from '../src/lib/api';
-import { signIn } from '../src/lib/session';
+import { linkGoogle, recover, signIn, startGuest } from '../src/lib/session';
 import { createStore } from '../src/lib/store/store';
 import { syncOnce } from '../src/lib/sync';
 import { buildApp } from './app';
-import { openDb, type Db } from './db';
+import { MIGRATIONS, openDb, type Db } from './db';
 
 let db: Db;
 let app: Awaited<ReturnType<typeof buildApp>>;
@@ -30,7 +34,15 @@ const phone = (now?: () => number) => {
     if (res.statusCode >= 400) throw new ApiError(res.statusCode);
     return res.json() as T;
   };
-  return { store, send, login: (who: string, replace = () => true) => signIn(store, send, who, replace), sync: () => syncOnce(store, send) };
+  return {
+    store,
+    send,
+    login: (who: string, replace = () => true) => signIn(store, send, who, replace),
+    guest: (name: string, replace = () => true) => startGuest(store, send, name, replace),
+    recover: (code: string, replace = () => true) => recover(store, send, code, replace),
+    code: async () => (await send<{ code: string }>('POST', '/auth/recovery-code', {})).code,
+    sync: () => syncOnce(store, send),
+  };
 };
 
 const chai = { type: 'expense', amountPaise: 12000, description: 'chai', source: 'quick' } as const;
@@ -185,5 +197,145 @@ describe('one user cannot touch another’s data', () => {
     await a.login('asha');
     await a.send('POST', '/auth/logout', {});
     await expect(a.sync()).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe('guest accounts', () => {
+  it('a name is enough: the account exists, is marked as a guest and syncs', async () => {
+    const a = phone();
+    const account = await a.guest('swift-otter-42');
+    expect(account).toMatchObject({ name: 'swift-otter-42', email: '', guest: true });
+    await a.store.addEntry(chai);
+    await a.sync();
+    expect(count('entries')).toBe(1);
+  });
+
+  it('keeps the entries made on the phone before, uploads them once and clears nothing', async () => {
+    const a = phone();
+    await a.store.addEntry(chai);
+    await a.store.addEntry({ ...chai, description: 'milk' });
+    await a.guest('bold-owl-11');
+    await a.sync();
+    await a.sync();
+    expect(await words(a)).toEqual(['chai', 'milk']);
+    expect(count('entries')).toBe(2);
+    expect(count('books')).toBe(1);
+  });
+
+  it('two guests with the same name are two accounts, and neither sees the other’s entries', async () => {
+    const a = phone();
+    const b = phone();
+    await a.guest('same-name-10');
+    await b.guest('same-name-10');
+    await a.store.addEntry(chai);
+    await a.sync();
+    await b.sync();
+    expect(await words(b)).toEqual([]);
+    expect(count('users')).toBe(2);
+  });
+
+  it('a recovery code brings the entries to a new phone, and a wrong one is refused', async () => {
+    const a = phone();
+    await a.guest('swift-otter-42');
+    await a.store.addEntry(chai);
+    await a.sync();
+    const code = await a.code();
+    expect(code).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
+
+    const b = phone();
+    await expect(b.recover('AAAA-AAAA-AAAA-AAAA')).rejects.toMatchObject({ status: 401 });
+    await expect(b.recover('nonsense')).rejects.toMatchObject({ status: 401 });
+    // Typed any way a person might: lower case, spaces instead of dashes.
+    expect(await b.recover(code.toLowerCase().replace(/-/g, ' '))).toMatchObject({ guest: true });
+    expect(await words(b)).toEqual(['chai']);
+    expect((await b.store.listBooks()).map((x) => x.name)).toEqual(['Personal']);
+  });
+
+  it('a new code replaces the old one', async () => {
+    const a = phone();
+    await a.guest('swift-otter-42');
+    const first = await a.code();
+    const second = await a.code();
+    expect(second).not.toBe(first);
+    await expect(phone().recover(first)).rejects.toMatchObject({ status: 401 });
+    expect(await phone().recover(second)).not.toBeNull();
+  });
+
+  it('keeps only a hash of the code, and no code before one is asked for', async () => {
+    const a = phone();
+    await a.guest('swift-otter-42');
+    expect(db.prepare('SELECT recovery_hash FROM users').get()).toEqual({ recovery_hash: null });
+    const code = await a.code();
+    const stored = (db.prepare('SELECT recovery_hash AS h FROM users').get() as { h: string }).h;
+    expect(stored).toMatch(/^[0-9a-f]{64}$/);
+    expect(stored).not.toContain(code.replace(/-/g, ''));
+  });
+
+  it('a Google account has no recovery code, and a code needs a session', async () => {
+    const g = phone();
+    await g.login('asha');
+    await expect(g.code()).rejects.toMatchObject({ status: 409 });
+    await expect(phone().code()).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('adding Google keeps the entries and the code stops working', async () => {
+    const a = phone();
+    await a.guest('swift-otter-42');
+    await a.store.addEntry(chai);
+    await a.sync();
+    const code = await a.code();
+    expect(await linkGoogle(a.send, 'asha')).toMatchObject({ user: { guest: false, email: 'asha@example.com' } });
+    expect(count('users')).toBe(1);
+    expect(count('entries')).toBe(1);
+    await expect(phone().recover(code)).rejects.toMatchObject({ status: 401 });
+    // Signing in with Google on another phone now reaches the same entries.
+    const b = phone();
+    await b.login('asha');
+    expect(await words(b)).toEqual(['chai']);
+  });
+
+  it('refuses a Google account that already has its own entries, and changes nothing', async () => {
+    const g = phone();
+    await g.login('asha');
+    await g.store.addEntry(chai);
+    await g.sync();
+    const a = phone();
+    await a.guest('swift-otter-42');
+    await expect(linkGoogle(a.send, 'asha')).rejects.toMatchObject({ status: 409 });
+    expect((db.prepare('SELECT is_guest FROM users WHERE name = ?').get('swift-otter-42') as { is_guest: number }).is_guest).toBe(1);
+  });
+
+  it('refuses an empty name', async () => {
+    await expect(phone().guest('   ')).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('does not let the person in as a guest when the server cannot be reached, and leaves their entries alone', async () => {
+    const a = phone();
+    await a.store.addEntry(chai);
+    const down: Send = async () => {
+      throw new Error('offline');
+    };
+    await expect(startGuest(a.store, down, 'swift-otter-42', () => true)).rejects.toThrow('offline');
+    expect(await words(a)).toEqual(['chai']);
+    expect(await a.store.getMeta('owner')).toBeUndefined();
+  });
+
+  it('keeps the data when the database is upgraded from before guests', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'flowbook-'));
+    const file = join(dir, 'v1.db');
+    // A database as the first release left it, with a user and an entry.
+    const v1 = new Database(file);
+    v1.pragma('foreign_keys = ON');
+    v1.exec(MIGRATIONS[0]);
+    v1.pragma('user_version = 1');
+    v1.prepare("INSERT INTO users (google_sub, email, name, default_book_id, created_at) VALUES ('s', 'e', 'n', 'b', 1)").run();
+    v1.prepare("INSERT INTO entries VALUES (1, 'c', 'b', 'expense', 100, 1, 'chai', '', '[]', 'quick', 1, NULL, 1)").run();
+    v1.close();
+
+    const upgraded = openDb(file);
+    expect(upgraded.prepare('SELECT is_guest, recovery_hash FROM users').get()).toEqual({ is_guest: 0, recovery_hash: null });
+    expect(upgraded.prepare('SELECT description FROM entries').all()).toEqual([{ description: 'chai' }]);
+    upgraded.close();
+    rmSync(dir, { recursive: true });
   });
 });

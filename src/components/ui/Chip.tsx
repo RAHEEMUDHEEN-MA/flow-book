@@ -1,4 +1,4 @@
-import { useRef, type ButtonHTMLAttributes, type ReactElement } from 'react';
+import { useRef, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
 
 const HOLD_MS = 450;
 const MOVED_PX = 10;
@@ -13,10 +13,11 @@ export function Chip({
   amount,
   other = false,
   className = '',
+  icon,
   onHold,
   onClick,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { word: string; amount?: string; other?: boolean; onHold?: () => void }): ReactElement {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { word: string; amount?: string; other?: boolean; icon?: ReactNode; onHold?: () => void }): ReactElement {
   const timer = useRef(0);
   const start = useRef({ x: 0, y: 0 });
   const held = useRef(false);
@@ -62,6 +63,7 @@ export function Chip({
       }}
       className={`ui-chip ${other ? 'ui-chip-other' : ''} ${className}`}
     >
+      {icon}
       <span className="ui-chip-word">{word}</span>
       {amount && <small>{amount}</small>}
     </button>

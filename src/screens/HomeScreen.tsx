@@ -1,25 +1,33 @@
 // The app opens here: type the amount on the pad, then tap what it was for, which saves. A usual word with nothing
-// typed saves its usual amount in one tap. Everything is kept on the phone, so nothing here waits for a network.
+// typed saves its usual amount in one tap. The entries wait in a panel at the bottom that is pulled up to read.
+// Everything is kept on the phone, so nothing here waits for a network.
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
-import { useChipPrefs } from '../app/useChipPrefs';
+import { useAccount, CODE_SEEN } from '../app/account';
+import { Icon } from '../app/icons';
 import { applyUpdate, useUpdateReady } from '../app/update';
+import { useChipPrefs } from '../app/useChipPrefs';
 import { useData } from '../app/useStore';
+import { BookPicker } from '../components/BookPicker';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { ChipSheet } from '../components/ChipSheet';
+import { EntryGroups } from '../components/EntryGroups';
 import { EntrySheet } from '../components/EntrySheet';
 import { Amount } from '../components/ui/Amount';
 import { Button } from '../components/ui/Button';
 import { Chip } from '../components/ui/Chip';
+import type { Detent } from '../components/ui/detents';
 import { EmptyState } from '../components/ui/EmptyState';
-import { EntryRow } from '../components/ui/EntryRow';
 import { Keypad } from '../components/ui/Keypad';
 import { pressKey } from '../components/ui/keypadInput';
+import { Panel } from '../components/ui/Panel';
 import { Status } from '../components/ui/Status';
 import { UndoBar } from '../components/ui/UndoBar';
 import { useRoll } from '../components/ui/useRoll';
 import { useSettle } from '../components/ui/useSettle';
+import { categoryOfWord } from '../lib/category';
 import { clearAmount, hide, pin, setAmount, unhide, unpin, wordKey } from '../lib/chipPrefs';
-import { dayKey, timeLabel } from '../lib/day';
+import { dayKey } from '../lib/day';
 import { label, signed } from '../lib/entryText';
 import { frequentWords } from '../lib/frequentWords';
 import { formatPaise, paiseToInput } from '../lib/money';
@@ -49,10 +57,14 @@ const useToday = (): string => {
 
 const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName));
 
+/** The recovery-code reminder waits until the person has some entries worth keeping. */
+const REMIND_AFTER = 5;
+
 export function HomeScreen(): ReactElement {
   const { data, failed } = useData();
   const today = useToday();
   const updateReady = useUpdateReady();
+  const { account, guestName } = useAccount();
   const [digits, setDigits] = useState('');
   const [income, setIncome] = useState(false);
   const [other, setOther] = useState(false);
@@ -62,6 +74,8 @@ export function HomeScreen(): ReactElement {
   const [open, setOpen] = useState<Entry | null>(null);
   const [prefs, changePrefs] = useChipPrefs();
   const [holding, setHolding] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [detent, setDetent] = useState<Detent>('peek');
   const [deleted, setDeleted] = useState<{ id: string; text: string } | null>(null);
   const undone = useRef({ id: '', digits: '', income: false });
   const pad = useRef({ digits, income });
@@ -75,6 +89,7 @@ export function HomeScreen(): ReactElement {
   const total = useRoll(spent);
   const knownTags = useMemo(() => [...new Set(entries.flatMap((e) => e.tags))].slice(0, 12), [entries]);
   const bookName = books.length > 1 ? new Map(books.map((b) => [b.clientId, b.name])) : null;
+  const target = books.find((b) => b.clientId === data?.defaultBookId) ?? books[0];
   useSettle(list, todays.map((e) => e.clientId).join());
 
   useEffect(() => {
@@ -84,6 +99,11 @@ export function HomeScreen(): ReactElement {
   }, [deleted]);
 
   const paise = padPaise(digits);
+  // Typing needs the keypad in view: the entries panel goes back to its peek.
+  const typing = Boolean(digits) || other;
+  useEffect(() => {
+    if (typing) setDetent('peek');
+  }, [typing]);
   // From this person's own entries: with an amount on the pad, the words that cost that come first.
   const incomeWords = Boolean(digits) && income;
   const words = useMemo(() => frequentWords(entries, { income: incomeWords, paise, prefs }), [entries, incomeWords, paise, prefs]);
@@ -162,31 +182,42 @@ export function HomeScreen(): ReactElement {
     save(word, 'quick');
   };
 
-  const older = entries.length > todays.length;
+  const initial = (account?.name ?? guestName ?? '?').trim().charAt(0).toUpperCase() || '?';
+  const count = todays.length;
 
   return (
-    <main className="home">
-      <Amount
-        caption={digits ? (income ? 'Income' : 'Expense') : 'Spent today'}
-        value={digits ? typed : total === null ? null : formatPaise(total)}
-        income={Boolean(digits) && income}
-        error={error}
-      >
-        {digits ? (
-          <>
-            Tap what it was for
-            <Button kind="link" onClick={() => setIncome(!income)}>
-              {income ? 'Make expense' : 'Make income'}
-            </Button>
-          </>
-        ) : fresh ? (
-          <span className="logged ui-appear">✓ Logged</span>
-        ) : (
-          words.length > 0 ? 'Type an amount, or tap a usual one' : 'Type an amount'
-        )}
-      </Amount>
+    <main className={`home ${other ? 'home-typing-word' : ''}`} data-detent={detent}>
+      <header className="home-top">
+        <button type="button" className="home-book" onClick={() => setPicking(true)} aria-label={`Adding to ${target?.name ?? 'Personal'}. Change book`}>
+          {target?.name ?? 'Personal'}
+          <Icon name="down" size={16} />
+        </button>
+        <a className="home-avatar" href="#/more" aria-label="Account and settings">
+          {initial}
+        </a>
+      </header>
 
-      <div className="home-scroll">
+      <div className="home-main">
+        <Amount
+          caption={digits ? (income ? 'Income' : 'New expense') : bookName ? 'Spent today · all books' : 'Spent today'}
+          value={digits ? typed : total === null ? null : formatPaise(total)}
+          income={Boolean(digits) && income}
+          error={error}
+        >
+          {digits ? (
+            <>
+              Tap what it was for
+              <Button kind="link" onClick={() => setIncome(!income)}>
+                {income ? 'Make expense' : 'Make income'}
+              </Button>
+            </>
+          ) : fresh ? (
+            <span className="logged ui-appear">✓ Logged</span>
+          ) : (
+            words.length > 0 ? 'Type an amount, or tap a usual one' : 'Type an amount'
+          )}
+        </Amount>
+
         {updateReady && (
           <Status
             action={
@@ -198,31 +229,18 @@ export function HomeScreen(): ReactElement {
             A new version is ready.
           </Status>
         )}
-        {failed && <Status tone="error">This browser is not letting the app save. Private browsing can cause this.</Status>}
-        {data && todays.length === 0 && <EmptyState title="Nothing today yet" hint="Type an amount, then tap what it was for." />}
-        <ul className="ui-rows" ref={list}>
-          {todays.map((e) => (
-            <EntryRow
-              key={e.clientId}
-              rowKey={e.clientId}
-              title={label(e)}
-              meta={[e.type === 'income' && e.description ? 'Income' : null, timeLabel(e.occurredAt), bookName?.get(e.bookId), ...e.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ')}
-              amount={signed(e)}
-              income={e.type === 'income'}
-              arriving={e.clientId === fresh}
-              onOpen={() => setOpen(e)}
-              onUndo={e.clientId === fresh ? () => undo(e.clientId) : undefined}
-            />
-          ))}
-        </ul>
-        {older && (
-          <a className="ui-btn ui-btn-link home-older" href="#/books">
-            Older entries
-          </a>
+        {account?.guest && entries.length >= REMIND_AFTER && !localStorage.getItem(CODE_SEEN) && (
+          <Status
+            action={
+              <a className="ui-btn ui-btn-link" href="#/more">
+                Save it
+              </a>
+            }
+          >
+            Save your recovery code
+          </Status>
         )}
-      </div>
-
-      <div className="home-pad">
+        {failed && <Status tone="error">This browser is not letting the app save. Private browsing can cause this.</Status>}
         {deleted && (
           <UndoBar
             text={deleted.text}
@@ -232,6 +250,7 @@ export function HomeScreen(): ReactElement {
             }}
           />
         )}
+
         {other ? (
           <form className="other-form" onSubmit={submitOther}>
             <input value={word} onChange={(e) => setWord(e.target.value)} placeholder="What for?" aria-label="What was it for" maxLength={200} autoFocus autoComplete="off" autoCapitalize="none" enterKeyHint="done" />
@@ -242,17 +261,19 @@ export function HomeScreen(): ReactElement {
           </form>
         ) : (
           <>
-            <div className="ui-chips">
+            <div className="home-chips">
+              <Chip word="Other…" other className="ui-chip-pill" icon={<Icon name="plus" size={16} />} onClick={() => (paise ? setOther(true) : setError('Type an amount first'))} />
               {words.map((w) => (
                 <Chip
                   key={w.word}
                   word={w.word}
+                  className="ui-chip-pill"
+                  icon={<CategoryIcon category={categoryOfWord(w.word)} size={18} />}
                   amount={!digits && w.amountPaise !== null ? formatPaise(w.amountPaise) : undefined}
                   onClick={() => save(w.word, 'chip', w.amountPaise)}
                   onHold={() => setHolding(w.word)}
                 />
               ))}
-              <Chip word="Other…" other onClick={() => (paise ? setOther(true) : setError('Type an amount first'))} />
             </div>
             <Keypad
               onChange={(next) => {
@@ -261,11 +282,35 @@ export function HomeScreen(): ReactElement {
               }}
               onSave={() => save('', 'quick')}
               ready={paise > 0}
+              saveLabel={paise > 0 ? `Save ${income ? '+' : ''}${formatPaise(paise)}` : 'Type an amount'}
             />
           </>
         )}
       </div>
 
+      {!other && (
+        <Panel
+          detent={detent}
+          onDetent={setDetent}
+          label="Entries"
+          header={
+            <span className="home-panel-head">
+              <span className="home-panel-title">Entries</span>
+              <span className="home-panel-sum">
+                {entries.length ? `${count} today · ${entries.length} in all` : ''}
+              </span>
+            </span>
+          }
+        >
+          {data && entries.length === 0 ? (
+            <EmptyState title="Nothing yet" hint="Type an amount, then tap what it was for." />
+          ) : (
+            <EntryGroups entries={entries} bookName={bookName} fresh={fresh} onOpen={setOpen} onUndo={undo} firstList={list} />
+          )}
+        </Panel>
+      )}
+
+      {picking && target && <BookPicker books={books} current={target.clientId} onClose={() => setPicking(false)} />}
       {holding && (
         <ChipSheet
           word={holding}

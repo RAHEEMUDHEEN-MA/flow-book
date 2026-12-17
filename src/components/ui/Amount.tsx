@@ -1,6 +1,21 @@
 import type { ReactElement, ReactNode } from 'react';
 import { fit } from './fit';
 
+/** The rupee sign is drawn small and raised, so the digits are the one big thing. A sign before it stays full size. */
+function Money({ text }: { text: string }): ReactElement {
+  const at = text.indexOf('₹');
+  if (at < 0) return <>{text}</>;
+  return (
+    <span aria-label={text}>
+      <span aria-hidden="true">
+        {text.slice(0, at)}
+        <span className="ui-rupee">₹</span>
+        {text.slice(at + 1)}
+      </span>
+    </span>
+  );
+}
+
 /**
  * The amount: today's total, or what is being typed. `value` null means not read yet, and leaves the space empty
  * so a wrong ₹0 never flashes. The line under it holds one hint, confirmation or error.
@@ -12,7 +27,7 @@ export function Amount({
   error,
   children,
 }: {
-  caption: string;
+  caption: ReactNode;
   value: string | null;
   income?: boolean;
   error?: string;
@@ -22,7 +37,7 @@ export function Amount({
     <section className="ui-amount" aria-live="polite" aria-busy={value === null || undefined}>
       <p className="ui-amount-caption">{caption}</p>
       <p className={`ui-amount-value ${income ? 'ui-income' : ''}`} style={value === null ? undefined : { fontSize: fit(value) }}>
-        {value}
+        {value === null ? null : <Money text={value} />}
       </p>
       <p className="ui-amount-under">{error ? <span className="ui-error">! {error}</span> : children}</p>
     </section>

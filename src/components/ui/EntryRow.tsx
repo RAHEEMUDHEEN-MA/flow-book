@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 /**
  * One entry. The whole row opens it; Undo, on the newest row, sits above that. `amount` comes formatted and
@@ -13,6 +13,7 @@ export function EntryRow({
   arriving = false,
   onOpen,
   onUndo,
+  icon,
 }: {
   /** Names the row to useSettle. */
   rowKey?: string | number;
@@ -23,9 +24,12 @@ export function EntryRow({
   arriving?: boolean;
   onOpen?: () => void;
   onUndo?: () => void;
+  /** A small picture for the row, such as its category. */
+  icon?: ReactNode;
 }): ReactElement {
   return (
     <li className={`ui-row ${arriving ? 'ui-settle-in' : ''}`} data-key={rowKey}>
+      {icon && <span className={`ui-row-icon ${income ? 'ui-income' : ''}`}>{icon}</span>}
       <button type="button" className="ui-row-open" disabled={!onOpen} onClick={onOpen}>
         <span className="ui-row-title">{title}</span>
         <span className="ui-row-meta">{meta}</span>

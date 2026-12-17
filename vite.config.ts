@@ -40,8 +40,8 @@ export default defineConfig({
         name: 'Flow Book',
         short_name: 'FlowBook',
         description: 'Personal finance tracking PWA',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        theme_color: '#f3f3f6',
+        background_color: '#f3f3f6',
         display: 'standalone',
         start_url: '/',
         icons: [

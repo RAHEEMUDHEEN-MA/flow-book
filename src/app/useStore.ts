@@ -4,6 +4,8 @@ import { store, type Book, type Entry } from '../lib/store/store';
 export interface Data {
   entries: Entry[];
   books: Book[];
+  /** The book new entries go into, or null before one exists. */
+  defaultBookId: string | null;
 }
 
 /** What is on this phone, reloaded after every change. null until the first read, which takes a few milliseconds. */
@@ -13,8 +15,8 @@ export const useData = (): { data: Data | null; failed: boolean } => {
   useEffect(() => {
     let live = true;
     const load = () =>
-      Promise.all([store.listEntries(), store.listBooks()]).then(
-        ([entries, books]) => live && setData({ entries, books }),
+      Promise.all([store.listEntries(), store.listBooks(), store.getMeta('defaultBookId')]).then(
+        ([entries, books, defaultBookId]) => live && setData({ entries, books, defaultBookId: defaultBookId ?? null }),
         (e) => {
           console.error('Could not read from this phone', e);
           if (live) setFailed(true);

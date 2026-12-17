@@ -6,7 +6,7 @@ Started in a planning chat on 16 Dec 2026, then checked against the code and rev
 
 Make expense tracking frictionless for a lazy person, and open to anyone. When a choice trades features against speed of entry, speed wins.
 
-**Target: open the app, type `120 chai`, press Enter. Under 3 seconds. A first-time visitor can do this before signing in.**
+**Target: open the app, type `120 chai`, press Enter. Under 3 seconds. A first-time visitor is one tap (Continue) away from this.**
 
 ## Status of decisions
 
@@ -15,7 +15,8 @@ Decided by the owner:
 - Remove the Firebase dependency.
 - One repo, one service: a Node + TypeScript server that serves the built app and the API from one process, with SQLite as the database. This replaces the earlier choice of MongoDB.
 - Keep Google sign-in. The app is public: anyone with a Google account can use it.
-- Entries can be made before signing in. Signing in backs them up and syncs them.
+- Everyone has an account. On first open the person taps Continue as a guest (a made-up name such as `swift-otter-42`, or their own), or signs in with Google, or enters a recovery code. Decided 17 Dec 2026, replacing "entries before signing in". Continue never waits for the server: the person is in at once, and the account is made as soon as the server answers.
+- A guest's way back in is a recovery code, asked for later (a reminder on Home after 5 entries, always under More). The server keeps only its hash, so a code is shown once and asking again makes a new one. A guest can add Google later and keep the entries. A Google account that already has entries can't be added to a guest (409), by choice: no server-side merge yet.
 - Follow the UI approach of `brugo_ams/brugo_ams_student`, because this is meant to be used as a mobile app.
 - Low-friction expense entry is the primary aim.
 - No Firebase data needs to be kept, so there is no migration. Firebase code and packages are removed in Phase 1.
@@ -32,18 +33,24 @@ Open questions, to ask the owner:
 
 ## Current state
 
-On 16 Dec 2026:
+Checked against the code on 17 Dec 2026 (`main`, `dev` and `origin/main` are all at d24e605; `npm test` passes, 187 tests in 13 files).
 
-- Live at flowbook.brugobyte.com: quick add only, as static files.
-- Built on `dev`, not yet live: editing, word memory, books, the server, sign-in and sync, Docker packaging. See "Proposed order of work".
-- React 18, TypeScript, Vite, vite-plugin-pwa, plain CSS. Entries in IndexedDB. Server in `server/` with Fastify and SQLite. Tests with Vitest (`npm test`).
-- Firebase, Tailwind and the router have been removed.
+- Live at flowbook.brugobyte.com: still the static build only. The `deploy-vps.yml` workflow runs lint, tests and build on every push to `main`, then rsyncs `dist/`. The server is on `main` but not deployed.
+- Built and merged: quick add with a keypad, usual words and starter words (chips can be pinned, given an amount or removed by holding), word memory, editing in a bottom sheet that closes by swiping down, books, the Fastify + SQLite server, sign-in and sync, install card, persistent-storage request (on Home), Docker packaging, and the privacy page (`public/privacy.html`).
+- Added since the plan: the redesign (design tokens, components, motion, logo B), and "Check for updates" under More, with a dot, a line on Home, a quiet check, and the version and release time.
+- React 18, TypeScript, Vite, vite-plugin-pwa, plain CSS. Entries in IndexedDB. Tests with Vitest (`npm test`). Firebase, Tailwind and the router are gone.
+- Sign-out warns about unsynced changes and "Delete account" is under More. The login endpoint is rate-limited; logout, sync and account deletion are not.
+- API tests cover isolation between users and account deletion (`server/app.test.ts`).
+- `origin/production` is an old Firebase-era branch, no longer used by any workflow. Delete it when the owner agrees.
 
 Not done:
 
-- Google sign-in has never run against Google: it needs a client ID. The redirect mode for the iPhone home-screen app is not built.
+- Google sign-in has never run against Google: no client ID is set (`VITE_GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_ID`), so the sign-in card stays hidden. The redirect mode for the iPhone home-screen app (with the `g_csrf_token` check) is not built.
 - Attachments.
-- Pull to refresh, skeleton placeholders and the `version.json` update bar: the app updates itself instead.
+- Pull to refresh and skeleton placeholders. The `version.json` update bar was replaced by the service-worker update and the "Check for updates" row.
+- The Docker deploy is not wired to `main`: `publish-server.yml` is manual-only, and no workflow runs `deploy/deploy-flow-book`.
+- Off-server backups and a restore test (scripts exist in `deploy/`; the owner sets them up).
+- Phase 3 has not been started.
 
 ## UI approach
 
@@ -51,7 +58,8 @@ Taken from `brugo_ams/brugo_ams_student`:
 
 - Plain CSS with design tokens (`--brand`, `--surface`, `--text-2` and so on) in one stylesheet. Light and dark follow the phone, or a choice under More, applied in `index.html` before the first paint. Tailwind is dropped.
 - Phone first: one column, at most 560 px wide, safe-area insets respected.
-- A sticky blurred top bar and a bottom tab bar. Proposed tabs: Home (quick add and recent entries), Books, More.
+- Home is keypad first: the amount is the hero, a boxless keypad sits under it, and a Save button says what it saves. Entries wait in a pull-up panel (peek, half, full; moved only by its handle). A book pill at the top changes the book; the avatar opens More. Other screens keep a top bar. A floating blurred tab bar: Home, Books, More.
+- Layered greys: a soft grey page with white surfaces (true black page in dark mode), and a visible edge on both layers. Entries carry a category icon, worked out from the tags or the word (`src/lib/category.ts`).
 - Bottom sheets for details and editing. The phone's Back button closes them.
 - Hash routes, so Back and reload keep the place.
 - Pull to refresh, skeleton placeholders, inline SVG icons, no UI library.
@@ -80,14 +88,23 @@ Also understood, as decided by the owner:
 - `k` for thousand: `2k rent` is Rs 2,000, `1.5k` is Rs 1,500.
 - A minus sign for an expense: `-120 chai`, the same as no sign. `+` means income.
 
-### Before sign-in
+### Before the server answers
 
-- Everything works on the phone without an account. A new device starts with a local default book.
+Replaced by guest accounts (see "Status of decisions"). What stays true: the phone never waits for the server.
+
+- Everything works on the phone while the account is not yet made on the server, or the server can't be reached. A new device starts with a local default book.
 - Entries, books and word rules live in IndexedDB. Changes queue in an outbox, which goes to the server only once the user signs in.
-- After a few entries, and under More, show "Sign in with Google to back up and sync". It never blocks anything and can be dismissed.
+- Under More, a guest sees "Add Google" and a recovery-code card.
 - On sign-in the queued changes upload under the new account. If the Google account already has data (a second phone), the local default book merges into the account's default book. Uploads use `clientId`, so retries can't duplicate.
 - Signing out clears the phone's data. If there are unsynced changes, warn first.
 - Ask for persistent storage (`navigator.storage.persist()`). Safari can clear a website's storage after 7 days of no use unless the site is added to the home screen, so the sign-in prompt should also suggest installing.
+
+### Guest accounts
+
+Built on `feature/guest-accounts`, 17 Dec 2026: `POST /api/auth/guest`, `/api/auth/recover`, `/api/auth/recovery-code` and `/api/auth/link-google`, a welcome screen, a recovery card under More and a reminder on Home. Guests are `users` rows with `is_guest = 1`, a made-up `guest:` sub and no email. Recovery codes are 80 random bits (16 Crockford base32 characters), stored as a hash, with tight rate limits.
+
+- Signing out as a guest asks first, because only the code brings the entries back.
+- Not done: a Google account that already has entries can't be merged with a guest. The guest keeps its own account and can use the recovery code.
 
 ### Sign-in
 
@@ -139,16 +156,17 @@ Same strategy as BruGo AMS, decided by the owner. `main` is production: every pu
 
 1. Parser. 2. Money helpers. 3. Word memory. 4. On-phone store. 5. Quick-add screen. 6. Edit sheet, install card, persistent storage. 7. Server and SQLite. 8. Google sign-in. 9. Sync API and isolation tests. 10. Sync engine. 11. Books and More screens, service worker. 12. Firebase removed. 13. Docker, deploy and backup scripts.
 
-Done on 16 Dec 2026: steps 1 to 12, and the files of step 13. In the code, migrations are SQL strings in `server/db.ts`, the sync and account API is `/api/auth/*`, `/api/sync` and `/api/account` (one sync endpoint instead of one per kind of record), and keys are `(user_id, client_id)` with a change counter per user.
+Done by 17 Dec 2026, checked in the code: steps 1 to 12, and the files of step 13. In the code, migrations are SQL strings in `server/db.ts`, the sync and account API is `/api/auth/*`, `/api/sync` and `/api/account` (one sync endpoint instead of one per kind of record), and keys are `(user_id, client_id)` with a change counter per user.
 
-Left, for the owner (`deploy/README.md`): create the Google client ID, prepare the server, point nginx at it, set up off-server backups and test a restore. Then switch deploys to the Docker workflow.
+Left, for the owner (`deploy/README.md`): create the Google client ID, publish the consent screen, prepare the server, point nginx at it, set up off-server backups and test a restore. Then switch deploys to the Docker workflow.
 
 ### Done when
 
-- A new visitor can add an entry with one line and Enter, without signing in.
+- A new visitor can add an entry after one tap (Continue), with no password.
 - A repeat visit shows the input with no loading wait.
 - An entry made in airplane mode appears at once and syncs exactly once after reconnecting.
-- Entries made before sign-in appear in the account after signing in, exactly once.
+- Entries made before the account exists on the server appear in it, exactly once.
+- A guest can get back in on a new phone with the recovery code, and can add Google without losing entries.
 - One user can't read or change another user's data, proven by API tests.
 - An entry can be edited.
 
