@@ -38,6 +38,7 @@ const PAIRS: Array<[string, string, number]> = [
   ['danger', 'surface', 4.5],
   ['danger', 'danger-soft', 4.5],
   ['edge', 'bg', 3],
+  ['edge', 'surface', 3],
 ];
 
 const dark = colours(":root[data-theme='dark']");
@@ -53,4 +54,22 @@ describe.each([
 
 it('gives the phone’s dark setting and the chosen dark theme the same colours', () => {
   expect(colours(":root:not([data-theme='light'])")).toEqual(dark);
+});
+
+describe.each([
+  ['light', colours(':root')],
+  ['dark', dark],
+])('%s layers', (_, theme) => {
+  it('raises surfaces above the page, so the page stays the quietest layer', () => {
+    expect(luminance(theme.surface)).toBeGreaterThan(luminance(theme.bg));
+  });
+  it('keeps the hairline visible against both', () => {
+    expect(contrast(theme.line, theme.bg)).toBeGreaterThan(1.05);
+    expect(contrast(theme.line, theme.surface)).toBeGreaterThan(1.05);
+  });
+});
+
+it('is true black in dark mode and never pure white in light', () => {
+  expect(dark.bg).toBe('#000000');
+  expect(colours(':root').bg).not.toBe('#ffffff');
 });

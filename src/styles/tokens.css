@@ -3,12 +3,12 @@
 
 :root {
   /* Neutrals */
-  --bg: #ffffff;         /* the page */
-  --surface: #f1f1f4;    /* keys, chips, sheets: a soft fill */
+  --bg: #f3f3f6;         /* the page: a soft grey, so white can sit above it */
+  --surface: #ffffff;    /* what sits above the page: keys, chips, cards, sheets, the entries panel */
   --ink: #111116;        /* words and amounts; an expense is just ink */
   --ink-2: #55555f;      /* secondary text */
-  --line: #e5e5ea;       /* dividers; decoration only */
-  --edge: #83838e;       /* the edge of a control, 3:1 against the page */
+  --line: #e4e4ea;       /* dividers and the hairline round a raised surface; decoration only */
+  --edge: #83838e;       /* the edge of a control, 3:1 against the page and against a surface */
   /* The one accent: what you can act on */
   --accent: #4338ca;     /* primary button, links such as Undo, focus ring, selected tab */
   --on-accent: #ffffff;
@@ -56,11 +56,11 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0d0d11;
-    --surface: #1c1c23;
+    --bg: #000000;         /* true black: an OLED screen turns those pixels off */
+    --surface: #161618;
     --ink: #f4f4f7;
     --ink-2: #a8a8b5;
-    --line: #26262e;
+    --line: #2a2a2e;
     --edge: #6f6f7e;
     --accent: #a5b4fc;
     --on-accent: #17134a;
@@ -73,11 +73,11 @@
 }
 
 :root[data-theme='dark'] {
-  --bg: #0d0d11;
-  --surface: #1c1c23;
+  --bg: #000000;     /* true black: an OLED screen turns those pixels off */
+  --surface: #161618;
   --ink: #f4f4f7;
   --ink-2: #a8a8b5;
-  --line: #26262e;
+  --line: #2a2a2e;
   --edge: #6f6f7e;
   --accent: #a5b4fc;
   --on-accent: #17134a;

@@ -13,7 +13,7 @@
   --warn: var(--ink);
   --brand-soft: color-mix(in srgb, var(--accent) 11%, var(--bg));
   --warn-soft: var(--surface);
-  --shadow: none;
+  --shadow: 0 0 0 1px var(--line);
   --radius: 18px;
   --tabbar: 64px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
