@@ -37,7 +37,7 @@
 .home-panel-title { font-weight: var(--weight-heavy); font-size: var(--text-l); }
 .home-panel-sum { color: var(--ink-2); font-size: var(--text-s); font-variant-numeric: tabular-nums; }
 .other-form { display: flex; gap: var(--space-2); }
-.other-form input { flex: 1; min-width: 0; height: var(--control); padding: 0 var(--space-4); font: inherit; font-size: var(--text-l); color: inherit; background: var(--surface); border: 1.5px solid var(--edge); border-radius: var(--radius-m); outline: none; }
+.other-form input { flex: 1; min-width: 0; height: var(--control); padding: 0 var(--space-4); font: inherit; font-size: var(--text-l); color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); outline: none; }
 .other-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .other-form .ui-btn { min-height: var(--control); }
 /* Short phones: the reminder waits for More, so the pad keeps its full size. */

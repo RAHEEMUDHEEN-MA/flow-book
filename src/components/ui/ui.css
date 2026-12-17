@@ -42,6 +42,7 @@
 .ui-amount-caption { font-size: 0.9375rem; font-weight: var(--weight-strong); color: var(--ink-2); letter-spacing: 0.005em; }
 .ui-amount-value { height: 5.5rem; line-height: 5.5rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.05em; white-space: nowrap; }
 .ui-rupee { font-size: 0.5em; font-weight: var(--weight-strong); vertical-align: 0.5em; margin-right: 0.06em; color: var(--ink-2); letter-spacing: 0; }
+.ui-income .ui-rupee { color: inherit; opacity: 0.85; }
 .ui-amount-under { font-size: var(--text-s); min-height: var(--tap); display: flex; justify-content: center; align-items: center; gap: var(--space-2); color: var(--ink-2); }
 
 /* Keypad: digits sit on the page with no boxes; a press lights a circle behind the digit. Save is its own wide button

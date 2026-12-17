@@ -174,3 +174,36 @@ button.list-item:active, a.list-item:active { background: var(--surface-2); }
 
 .tab-dot { position: absolute; top: -3px; right: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); box-sizing: content-box; }
 .recovery-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.375rem; font-weight: var(--weight-strong); letter-spacing: 0.04em; margin: 4px 0 10px; user-select: all; -webkit-user-select: all; }
+
+/* ---- Forms: one soft treatment. A filled field with a hairline, no heavy outline; the focus ring and an error carry the colour. ---- */
+.ui-field input, .ui-field select, .ui-field textarea, .form input, .form select, .form textarea, .field {
+  background-color: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-m);
+  font-weight: var(--weight-regular); transition: border-color 150ms, box-shadow 150ms;
+}
+/* Inside a sheet the field is filled with the page colour, so it sits into the white rather than on it. */
+.ui-sheet .ui-field input, .ui-sheet .ui-field select, .ui-sheet .ui-field textarea, .ui-sheet .form input, .ui-sheet .form select, .ui-sheet .form textarea { background-color: var(--bg); }
+.ui-field input::placeholder, .ui-field textarea::placeholder, .form input::placeholder, .field::placeholder, .other-form input::placeholder { color: var(--ink-2); opacity: 0.6; }
+.ui-field { gap: 6px; margin-bottom: var(--space-4); }
+.ui-field label, .form label { font-size: var(--text-s); font-weight: var(--weight-strong); color: var(--ink-2); letter-spacing: 0.01em; padding-left: 2px; }
+.ui-field select, .form select { -webkit-appearance: none; appearance: none; padding-right: 44px; background-repeat: no-repeat; background-position: right 14px center; background-size: 18px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a96' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E"); }
+/* iPhone Safari puts a date's text at the top of its box; centre it like the other fields. */
+.ui-field input[type='datetime-local'], .form input[type='datetime-local'] { display: flex; align-items: center; line-height: 1.2; }
+.ui-field input[type='datetime-local']::-webkit-date-and-time-value, .form input[type='datetime-local']::-webkit-date-and-time-value { min-height: 1.25em; margin: 0; }
+
+/* Expense / Income: a segmented control, like the theme choice, not two outlined buttons. */
+.ui-choice { gap: 2px; padding: 4px; border-radius: var(--radius-m); background: var(--bg); margin-bottom: var(--space-5); }
+.ui-choice .ui-chip { min-height: 44px; border: 0; border-radius: 11px; background: transparent; color: var(--ink-2); }
+.ui-choice .ui-chip[aria-pressed='true'] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 0.5px var(--line), 0 1px 3px rgb(0 0 0 / 0.12); }
+.ui-choice .ui-chip:active:not(:disabled) { background: transparent; }
+.ui-choice .ui-chip[aria-pressed='true']:active { background: var(--surface); }
+
+/* Chips and rows inside a sheet: hairline and fill, the same as its fields. */
+.ui-sheet .ui-tags .ui-chip, .ui-sheet .ui-book-list .ui-chip { min-height: 40px; border: 1px solid var(--line); background: var(--bg); }
+.ui-sheet .ui-tags .ui-chip { border-radius: var(--radius-full); padding: 0 var(--space-4); }
+.ui-sheet .ui-tags .ui-chip[aria-pressed='true'], .ui-sheet .ui-book-list .ui-chip[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); }
+
+/* The sheet's own header and footer. */
+.ui-sheet-head h2 { font-size: 1.375rem; font-weight: var(--weight-heavy); letter-spacing: -0.02em; }
+.ui-sheet-head .ui-btn-quiet { min-height: 36px; padding: 0 var(--space-4); border-radius: var(--radius-full); background: var(--bg); font-size: 0.875rem; font-weight: var(--weight-strong); color: var(--ink-2); }
+.ui-sheet-foot { background: color-mix(in srgb, var(--surface) 84%, transparent); -webkit-backdrop-filter: saturate(160%) blur(16px); backdrop-filter: saturate(160%) blur(16px); }
