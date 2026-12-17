@@ -106,12 +106,14 @@ export function EntrySheet({
           <textarea id="entry-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} />
         </div>
         {error === 'Could not save on this phone' && <Status tone="error">{error}</Status>}
-        <Button kind="primary" block type="submit">
-          Save
-        </Button>
-        <Button kind="danger" block type="button" onClick={onDelete} className="ui-gap-top">
-          Delete
-        </Button>
+        <div className="ui-sheet-foot">
+          <Button kind="danger" type="button" onClick={onDelete}>
+            Delete
+          </Button>
+          <Button kind="primary" type="submit" className="ui-grow">
+            Save
+          </Button>
+        </div>
       </form>
     </Sheet>
   );

@@ -12,7 +12,7 @@ export function Amount({
   error,
   children,
 }: {
-  caption: string;
+  caption: ReactNode;
   value: string | null;
   income?: boolean;
   error?: string;

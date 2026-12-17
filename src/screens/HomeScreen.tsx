@@ -1,9 +1,10 @@
 // The app opens here: type the amount on the pad, then tap what it was for, which saves. A usual word with nothing
 // typed saves its usual amount in one tap. Everything is kept on the phone, so nothing here waits for a network.
 
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement, type UIEvent } from 'react';
 import { useChipPrefs } from '../app/useChipPrefs';
 import { CODE_SEEN, useAccount } from '../app/account';
+import { BookPicker } from '../components/BookPicker';
 import { applyUpdate, useUpdateReady } from '../app/update';
 import { useData } from '../app/useStore';
 import { ChipSheet } from '../components/ChipSheet';
@@ -67,6 +68,10 @@ export function HomeScreen(): ReactElement {
   const [open, setOpen] = useState<Entry | null>(null);
   const [prefs, changePrefs] = useChipPrefs();
   const [holding, setHolding] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [tucked, setTucked] = useState(false);
+  const padBody = useRef<HTMLDivElement>(null);
+  const lastTop = useRef(0);
   const [deleted, setDeleted] = useState<{ id: string; text: string } | null>(null);
   const undone = useRef({ id: '', digits: '', income: false });
   const pad = useRef({ digits, income });
@@ -169,10 +174,44 @@ export function HomeScreen(): ReactElement {
 
   const older = entries.length > todays.length;
 
+  // The book for new entries, named beside the caption when there is a choice.
+  const target = books.find((b) => b.clientId === data?.defaultBookId) ?? books[0];
+  const bookButton =
+    books.length > 1 && target ? (
+      <>
+        {' · '}
+        <button type="button" className="ui-book" onClick={() => setPicking(true)} aria-label={`Adding to ${target.name}. Change book`}>
+          {target.name} ▾
+        </button>
+      </>
+    ) : null;
+
+  // Reading the list: scrolling down tucks the pad away so the list gets the room; the top of the list, or the Add
+  // bar, brings it back. It only tucks when the list is longer than the room it would then have, or the list would
+  // shrink back and bring the pad straight back.
+  const typing = Boolean(digits) || other;
+  const hidden = tucked && !typing;
+  const onScroll = (event: UIEvent<HTMLDivElement>) => {
+    const el = event.currentTarget;
+    const top = el.scrollTop;
+    const goingDown = top > lastTop.current;
+    lastTop.current = top;
+    if (tucked) {
+      if (top <= 0) setTucked(false);
+    } else if (goingDown && top > 24 && el.scrollHeight > el.clientHeight + (padBody.current?.offsetHeight ?? 0) + 16) {
+      setTucked(true);
+    }
+  };
+
   return (
     <main className="home">
       <Amount
-        caption={digits ? (income ? 'Income' : 'Expense') : 'Spent today'}
+        caption={
+          <>
+            {digits ? (income ? 'Income' : 'Expense') : 'Spent today'}
+            {bookButton}
+          </>
+        }
         value={digits ? typed : total === null ? null : formatPaise(total)}
         income={Boolean(digits) && income}
         error={error}
@@ -191,7 +230,7 @@ export function HomeScreen(): ReactElement {
         )}
       </Amount>
 
-      <div className="home-scroll">
+      <div className="home-scroll" onScroll={onScroll}>
         {updateReady && (
           <Status
             action={
@@ -238,7 +277,23 @@ export function HomeScreen(): ReactElement {
         )}
       </div>
 
-      <div className="home-pad">
+      {hidden && (
+        <div className="home-add">
+          <Button
+            kind="primary"
+            block
+            onClick={() => {
+              setTucked(false);
+              list.current?.parentElement?.scrollTo({ top: 0 });
+            }}
+          >
+            Add entry
+          </Button>
+        </div>
+      )}
+      <div className={`home-pad ${hidden ? 'tucked' : ''}`} aria-hidden={hidden || undefined}>
+        <div className="home-pad-inner">
+        <div className="home-pad-body" ref={padBody}>
         {deleted && (
           <UndoBar
             text={deleted.text}
@@ -280,8 +335,11 @@ export function HomeScreen(): ReactElement {
             />
           </>
         )}
+        </div>
+        </div>
       </div>
 
+      {picking && target && <BookPicker books={books} current={target.clientId} onClose={() => setPicking(false)} />}
       {holding && (
         <ChipSheet
           word={holding}

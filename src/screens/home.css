@@ -4,9 +4,16 @@
 .home .logged { color: var(--ink); font-weight: var(--weight-strong); }
 .home-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .home-older { display: flex; justify-content: center; align-items: center; min-height: var(--tap); }
-.home-pad { flex: none; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line); }
-.home-pad .ui-chips { margin-bottom: var(--space-3); }
-.home-pad .ui-undo-bar { margin: 0 0 var(--space-2); }
+.home-pad { flex: none; display: grid; grid-template-rows: 1fr; border-top: 1px solid var(--line); transition: grid-template-rows var(--dur-sheet) var(--ease-out); }
+.home-pad-inner { min-height: 0; overflow: hidden; }
+.home-pad-body { padding: var(--space-2) var(--space-3); }
+/* Tucked away while the list is being read: the list gets the room, and one bar brings the pad back. */
+.home-pad.tucked { grid-template-rows: 0fr; border-top-color: transparent; }
+.home-pad.tucked .home-pad-inner { visibility: hidden; transition: visibility 0s linear var(--dur-sheet); }
+.home-add { flex: none; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { .home-pad { transition: none; } }
+.home-pad-body .ui-chips { margin-bottom: var(--space-3); }
+.home-pad-body .ui-undo-bar { margin: 0 0 var(--space-2); }
 .other-form { display: flex; gap: var(--space-2); }
 .other-form input { flex: 1; min-width: 0; height: var(--control); padding: 0 var(--space-4); font: inherit; font-size: var(--text-l); color: inherit; background: var(--bg); border: 1.5px solid var(--edge); border-radius: var(--radius-m); outline: none; }
 .other-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
