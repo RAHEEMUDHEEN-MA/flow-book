@@ -56,9 +56,8 @@ const isTyping = (target: EventTarget | null) => target instanceof HTMLElement &
 const REMIND_AFTER = 5;
 /** A little longer than the pad's slide (--dur-tuck in home.css, 420ms). */
 const SLIDE_MS = 600;
-/** How far the list must be scrolled (pixels) before the keypad tucks away, and back up before it returns. */
+/** How far the list must be scrolled down (pixels) before the keypad tucks away. */
 const DOWN_TO_HIDE = 56;
-const UP_TO_SHOW = 40;
 /** The bar explains itself the first few times the keypad tucks away. */
 const HINT_KEY = 'flowbook.dockHints';
 const HINT_TIMES = 3;
@@ -197,11 +196,10 @@ export function HomeScreen(): ReactElement {
       </>
     ) : null;
 
-  // The keypad is a dock that follows the reader, like the toolbar in Safari: a clear scroll down tucks it into the
-  // Add bar, a clear scroll up (or the top of the list, or a tap or swipe up on the bar) brings it back. Small
-  // movements do nothing, so it never reacts to a twitch. The list growing into the freed room moves its scroll
-  // position by itself, so scrolls during the slide are ignored. Once everything fits there is nothing to scroll,
-  // and only the bar brings the keypad back.
+  // A clear scroll down tucks the keypad into the Add bar, and from then on only the person brings it back: a tap or
+  // a swipe up on the bar. Scrolling never opens it, so reading the list in either direction is never interrupted.
+  // Small movements do nothing, so it never reacts to a twitch. The list growing into the freed room moves its
+  // scroll position by itself, so scrolls during the slide are ignored.
   const typing = Boolean(digits) || other;
   const hidden = tucked && !typing;
   const tuck = (on: boolean) => {
@@ -221,14 +219,10 @@ export function HomeScreen(): ReactElement {
     const moved = top - lastTop.current;
     lastTop.current = top;
     if (Date.now() < settling.current) return;
-    // Distance travelled in the current direction; turning round starts again.
+    if (tucked) return;
+    // Distance travelled down in one go; turning round starts again.
     travel.current = Math.sign(moved) === Math.sign(travel.current) ? travel.current + moved : moved;
-    const longer = el.scrollHeight > el.clientHeight + 8;
-    if (tucked) {
-      if (longer && (top <= 0 || travel.current < -UP_TO_SHOW)) tuck(false);
-    } else if (longer && top > DOWN_TO_HIDE && travel.current > DOWN_TO_HIDE) {
-      tuck(true);
-    }
+    if (el.scrollHeight > el.clientHeight + 8 && top > DOWN_TO_HIDE && travel.current > DOWN_TO_HIDE) tuck(true);
   };
   const swipe = useRef(0);
 
@@ -327,7 +321,7 @@ export function HomeScreen(): ReactElement {
                 <Icon name="up" size={20} />
                 Add entry
               </span>
-              {hint && <span className="home-dock-hint">Or scroll up to bring the keypad back</span>}
+              {hint && <span className="home-dock-hint">Tap, or swipe up, to bring the keypad back</span>}
             </button>
           </div>
         </div>
