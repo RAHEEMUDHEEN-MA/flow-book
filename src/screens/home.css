@@ -14,6 +14,10 @@
 .home-main > * { flex: none; }
 .home-typing-word .home-main { bottom: 0; justify-content: flex-start; }
 .home .ui-amount { padding: 0 var(--space-4); }
+/* Spare height goes around the amount, not above it: the total sits in the middle of the room between the header and the chips, and the chips and keypad keep a steady gap below it. */
+.home-main > .ui-amount { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+.home-typing-word .home-main > .ui-amount { flex: none; }
+.home-main { gap: var(--space-3); }
 .home { --text-hero: 4.25rem; }
 .home .ui-amount-value { height: 4.5rem; line-height: 4.5rem; }
 .home .ui-amount-under { min-height: 28px; }
