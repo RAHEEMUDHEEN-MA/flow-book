@@ -214,7 +214,7 @@ export function HomeScreen(): ReactElement {
           ) : fresh ? (
             <span className="logged ui-appear">✓ Logged</span>
           ) : (
-            words.length > 0 ? 'Type an amount, or tap a usual one' : 'Type an amount'
+            words.length > 0 ? 'Type an amount, or tap a usual one' : data && entries.length === 0 ? 'Type an amount, then tap what it was for' : 'Type an amount'
           )}
         </Amount>
 
@@ -263,6 +263,7 @@ export function HomeScreen(): ReactElement {
           <>
             <div className="home-chips">
               <Chip word="Other…" other className="ui-chip-pill" icon={<Icon name="plus" size={16} />} onClick={() => (paise ? setOther(true) : setError('Type an amount first'))} />
+              {words.length === 0 && <span className="home-chips-hint">{income && digits ? 'Income you name shows up here' : 'Words you use often show up here'}</span>}
               {words.map((w) => (
                 <Chip
                   key={w.word}
@@ -303,7 +304,7 @@ export function HomeScreen(): ReactElement {
           }
         >
           {data && entries.length === 0 ? (
-            <EmptyState title="Nothing yet" hint="Type an amount, then tap what it was for." />
+            <EmptyState title="Entries you save show up here" />
           ) : (
             <EntryGroups entries={entries} bookName={bookName} fresh={fresh} onOpen={setOpen} onUndo={undo} onDelete={remove} firstList={list} />
           )}
