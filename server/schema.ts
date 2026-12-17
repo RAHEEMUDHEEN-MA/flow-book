@@ -38,3 +38,10 @@ export const syncBody = record(['since', 'changes'], {
 });
 
 export const loginBody = record(['credential', 'defaultBookId'], { credential: { type: 'string', minLength: 1, maxLength: 4096 }, defaultBookId: id });
+
+const bookId = id;
+const name = { type: 'string', minLength: 1, maxLength: 80 } as const;
+
+export const guestBody = record(['name', 'defaultBookId'], { name, defaultBookId: bookId });
+export const recoverBody = record(['code', 'defaultBookId'], { code: { type: 'string', minLength: 1, maxLength: 64 }, defaultBookId: bookId });
+export const linkBody = record(['credential'], { credential: { type: 'string', minLength: 1, maxLength: 4096 } });

@@ -1,7 +1,9 @@
 import { useState, type ReactElement } from 'react';
 import { Icon } from '../app/icons';
 import { applyUpdate, buildInfo, checkNow, useUpdateReady } from '../app/update';
-import { CLIENT_ID, deleteAccount, signOut, syncNow, useAccount } from '../app/account';
+import { deleteAccount, newRecoveryCode, signOut, syncNow, useAccount } from '../app/account';
+import { ApiError, Unreachable } from '../lib/api';
+import { RecoveryEntry } from '../components/RecoveryEntry';
 import { useThemePref, type ThemePref } from '../app/themePref';
 import { InstallCard } from '../components/InstallCard';
 import { SignInCard } from '../components/SignInCard';
@@ -13,15 +15,55 @@ const THEMES: Array<{ value: ThemePref; label: string }> = [
   { value: 'dark', label: 'Dark' },
 ];
 
+/** A guest's way back in. A code is shown once and the server keeps only its hash, so asking again makes a new one. */
+function RecoveryCard(): ReactElement {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const show = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      setCode(await newRecoveryCode());
+    } catch (e) {
+      setError(e instanceof Unreachable || (e instanceof ApiError && e.status !== 401) ? 'Needs a connection. Try again when you are online.' : 'Sign in again first.');
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="card">
+      <div className="card-title">Recovery code</div>
+      {code ? (
+        <>
+          <p className="recovery-code">{code}</p>
+          <p className="small muted">Write it down or save it somewhere safe. It is the only way to get these entries back on a new phone. It won’t be shown again, and any earlier code stops working.</p>
+          <button className="btn ghost" onClick={() => void navigator.clipboard?.writeText(code)}>
+            Copy
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="small muted">You are using a guest account. Save a recovery code so you can get your entries back if you lose this phone.</p>
+          <button className="btn primary" onClick={() => void show()} disabled={busy}>
+            Show a new code
+          </button>
+        </>
+      )}
+      {error && <p className="quick-note bad">{error}</p>}
+    </div>
+  );
+}
+
 function AccountCard(): ReactElement | null {
   const { account, status, syncedAt, expired } = useAccount();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
   if (!account) return null;
   return (
+    <>
     <div className="card">
       <div className="card-title">{account.name}</div>
-      <p className="small muted">{account.email}</p>
+      <p className="small muted">{account.guest ? 'Guest account' : account.email}</p>
       <p className="small muted">
         {expired
           ? 'Signed out on the server. Sign in again to back up.'
@@ -57,6 +99,14 @@ function AccountCard(): ReactElement | null {
       )}
       {error && <p className="quick-note bad">{error}</p>}
     </div>
+    {account.guest && expired && (
+      <div className="card">
+        <div className="card-title">Sign in again</div>
+        <RecoveryEntry />
+      </div>
+    )}
+    {account.guest && !expired && <RecoveryCard />}
+    </>
   );
 }
 
@@ -108,7 +158,7 @@ function UpdateCard(): ReactElement {
 
 export function MoreScreen(): ReactElement {
   const [theme, setTheme] = useThemePref();
-  const { account } = useAccount();
+  const { account, guestName } = useAccount();
   return (
     <main className="page">
       <h1 className="page-title">More</h1>
@@ -126,7 +176,7 @@ export function MoreScreen(): ReactElement {
       </div>
       <InstallCard always />
       <UpdateCard />
-      {!account && <p className="small muted">Your entries are saved on this phone only.{CLIENT_ID ? '' : ' Backup is not available yet.'}</p>}
+      {!account && guestName && <p className="small muted">Your entries are saved on this phone. Your account is made as soon as the app can reach the server.</p>}
       <p className="small muted">
         <a href="/privacy.html">Privacy</a>
       </p>

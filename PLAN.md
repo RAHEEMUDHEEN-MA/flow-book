@@ -6,7 +6,7 @@ Started in a planning chat on 16 Dec 2026, then checked against the code and rev
 
 Make expense tracking frictionless for a lazy person, and open to anyone. When a choice trades features against speed of entry, speed wins.
 
-**Target: open the app, type `120 chai`, press Enter. Under 3 seconds. A first-time visitor can do this before signing in.**
+**Target: open the app, type `120 chai`, press Enter. Under 3 seconds. A first-time visitor is one tap (Continue) away from this.**
 
 ## Status of decisions
 
@@ -15,7 +15,8 @@ Decided by the owner:
 - Remove the Firebase dependency.
 - One repo, one service: a Node + TypeScript server that serves the built app and the API from one process, with SQLite as the database. This replaces the earlier choice of MongoDB.
 - Keep Google sign-in. The app is public: anyone with a Google account can use it.
-- Entries can be made before signing in. Signing in backs them up and syncs them.
+- Everyone has an account. On first open the person taps Continue as a guest (a made-up name such as `swift-otter-42`, or their own), or signs in with Google, or enters a recovery code. Decided 17 Dec 2026, replacing "entries before signing in". Continue never waits for the server: the person is in at once, and the account is made as soon as the server answers.
+- A guest's way back in is a recovery code, asked for later (a reminder on Home after 5 entries, always under More). The server keeps only its hash, so a code is shown once and asking again makes a new one. A guest can add Google later and keep the entries. A Google account that already has entries can't be added to a guest (409), by choice: no server-side merge yet.
 - Follow the UI approach of `brugo_ams/brugo_ams_student`, because this is meant to be used as a mobile app.
 - Low-friction expense entry is the primary aim.
 - No Firebase data needs to be kept, so there is no migration. Firebase code and packages are removed in Phase 1.
@@ -86,14 +87,23 @@ Also understood, as decided by the owner:
 - `k` for thousand: `2k rent` is Rs 2,000, `1.5k` is Rs 1,500.
 - A minus sign for an expense: `-120 chai`, the same as no sign. `+` means income.
 
-### Before sign-in
+### Before the server answers
 
-- Everything works on the phone without an account. A new device starts with a local default book.
+Replaced by guest accounts (see "Status of decisions"). What stays true: the phone never waits for the server.
+
+- Everything works on the phone while the account is not yet made on the server, or the server can't be reached. A new device starts with a local default book.
 - Entries, books and word rules live in IndexedDB. Changes queue in an outbox, which goes to the server only once the user signs in.
-- After a few entries, and under More, show "Sign in with Google to back up and sync". It never blocks anything and can be dismissed.
+- Under More, a guest sees "Add Google" and a recovery-code card.
 - On sign-in the queued changes upload under the new account. If the Google account already has data (a second phone), the local default book merges into the account's default book. Uploads use `clientId`, so retries can't duplicate.
 - Signing out clears the phone's data. If there are unsynced changes, warn first.
 - Ask for persistent storage (`navigator.storage.persist()`). Safari can clear a website's storage after 7 days of no use unless the site is added to the home screen, so the sign-in prompt should also suggest installing.
+
+### Guest accounts
+
+Built on `feature/guest-accounts`, 17 Dec 2026: `POST /api/auth/guest`, `/api/auth/recover`, `/api/auth/recovery-code` and `/api/auth/link-google`, a welcome screen, a recovery card under More and a reminder on Home. Guests are `users` rows with `is_guest = 1`, a made-up `guest:` sub and no email. Recovery codes are 80 random bits (16 Crockford base32 characters), stored as a hash, with tight rate limits.
+
+- Signing out as a guest asks first, because only the code brings the entries back.
+- Not done: a Google account that already has entries can't be merged with a guest. The guest keeps its own account and can use the recovery code.
 
 ### Sign-in
 
@@ -151,10 +161,11 @@ Left, for the owner (`deploy/README.md`): create the Google client ID, publish t
 
 ### Done when
 
-- A new visitor can add an entry with one line and Enter, without signing in.
+- A new visitor can add an entry after one tap (Continue), with no password.
 - A repeat visit shows the input with no loading wait.
 - An entry made in airplane mode appears at once and syncs exactly once after reconnecting.
-- Entries made before sign-in appear in the account after signing in, exactly once.
+- Entries made before the account exists on the server appear in it, exactly once.
+- A guest can get back in on a new phone with the recovery code, and can add Google without losing entries.
 - One user can't read or change another user's data, proven by API tests.
 - An entry can be edited.
 

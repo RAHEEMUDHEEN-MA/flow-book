@@ -4,7 +4,7 @@ import Database from 'better-sqlite3';
 
 export type Db = Database.Database;
 
-const MIGRATIONS = [
+export const MIGRATIONS = [
   `
   CREATE TABLE users (
     id INTEGER PRIMARY KEY,
@@ -60,6 +60,13 @@ const MIGRATIONS = [
   CREATE INDEX entries_seq ON entries (user_id, seq);
   CREATE INDEX word_rules_seq ON word_rules (user_id, seq);
   CREATE INDEX sessions_user ON sessions (user_id);
+  `,
+  // Guest accounts. Added with ALTER, not a rebuilt table: dropping users would cascade through every entry.
+  // A guest has a made-up google_sub ("guest:...") and no email; linking Google replaces the sub.
+  `
+  ALTER TABLE users ADD COLUMN is_guest INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE users ADD COLUMN recovery_hash TEXT;
+  CREATE UNIQUE INDEX users_recovery ON users (recovery_hash) WHERE recovery_hash IS NOT NULL;
   `,
 ];
 

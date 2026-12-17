@@ -1,7 +1,7 @@
 // The shell: top bar, the screen for the URL hash, bottom tabs. Hash routes keep the phone's Back button working.
 
 import { useEffect, useState, type ReactElement } from 'react';
-import { startSync } from './app/account';
+import { startSync, useAccount } from './app/account';
 import { Icon, type IconName } from './app/icons';
 import { useUpdateReady, useUpdateWatcher } from './app/update';
 import { useKeyboard } from './components/ui/useKeyboard';
@@ -10,6 +10,7 @@ import { BookScreen } from './screens/BookScreen';
 import { BooksScreen } from './screens/BooksScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { MoreScreen } from './screens/MoreScreen';
+import { Welcome } from './screens/Welcome';
 
 const readRoute = (): string => window.location.hash.replace(/^#\/?/, '');
 
@@ -35,6 +36,10 @@ function App(): ReactElement {
   const keyboard = useKeyboard();
   useUpdateWatcher();
   const updateReady = useUpdateReady();
+  const { account, guestName } = useAccount();
+
+  // Nobody gets in without an account, or a guest name whose account the server will make when it can be reached.
+  if (!account && !guestName) return <Welcome />;
 
   const [section = '', id] = route.split('/');
 

@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { useChipPrefs } from '../app/useChipPrefs';
+import { CODE_SEEN, useAccount } from '../app/account';
 import { applyUpdate, useUpdateReady } from '../app/update';
 import { useData } from '../app/useStore';
 import { ChipSheet } from '../components/ChipSheet';
@@ -49,10 +50,14 @@ const useToday = (): string => {
 
 const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName));
 
+/** The recovery-code reminder waits until the person has some entries worth keeping. */
+const REMIND_AFTER = 5;
+
 export function HomeScreen(): ReactElement {
   const { data, failed } = useData();
   const today = useToday();
   const updateReady = useUpdateReady();
+  const { account } = useAccount();
   const [digits, setDigits] = useState('');
   const [income, setIncome] = useState(false);
   const [other, setOther] = useState(false);
@@ -196,6 +201,17 @@ export function HomeScreen(): ReactElement {
             }
           >
             A new version is ready.
+          </Status>
+        )}
+        {account?.guest && entries.length >= REMIND_AFTER && !localStorage.getItem(CODE_SEEN) && (
+          <Status
+            action={
+              <a className="ui-btn ui-btn-link" href="#/more">
+                Save it
+              </a>
+            }
+          >
+            Save your recovery code, the only way back if you lose this phone.
           </Status>
         )}
         {failed && <Status tone="error">This browser is not letting the app save. Private browsing can cause this.</Status>}
