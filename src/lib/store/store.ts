@@ -266,6 +266,29 @@ export const createStore = ({ name = 'flow-book', now = Date.now }: { name?: str
     },
 
     /**
+     * Ends the wait for one deleted book (with the entries deleted along with it) or entry: it counts as expired, so it
+     * leaves Recently deleted now, and is removed from the phone as soon as its delete has reached the server.
+     */
+    async deleteForever(kind: 'book' | 'entry', clientId: string): Promise<void> {
+      await write(async (tx) => {
+        const expired = now() - KEEP_MS - 1;
+        if (kind === 'entry') {
+          const e = (await tx.objectStore('entries').get(clientId)) as Entry | undefined;
+          if (e && e.deletedAt !== null) await tx.objectStore('entries').put({ ...e, deletedAt: expired });
+          return;
+        }
+        const book = (await tx.objectStore('books').get(clientId)) as Book | undefined;
+        if (!book || book.deletedAt === null) return;
+        for (const e of (await tx.objectStore('entries').getAll()) as Entry[]) {
+          if (e.bookId === clientId && e.deletedAt === book.deletedAt) await tx.objectStore('entries').put({ ...e, deletedAt: expired });
+        }
+        await tx.objectStore('books').put({ ...book, deletedAt: expired });
+      });
+      await this.purgeExpired();
+      changed();
+    },
+
+    /**
      * Removes for good what was deleted more than 30 days ago. A record whose delete has not reached the server yet is
      * kept, so the server never keeps a copy that this phone has forgotten about.
      */

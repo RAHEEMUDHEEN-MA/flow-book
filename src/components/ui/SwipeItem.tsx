@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import { Icon } from '../../app/icons';
+import { Icon, type IconName } from '../../app/icons';
 import { useSwipeRow } from './useSwipeRow';
 
 /**
@@ -10,11 +10,15 @@ export function SwipeItem({
   onDelete,
   onEdit,
   editLabel = 'Edit',
+  editIcon = 'edit',
+  deleteLabel = 'Delete',
   children,
 }: {
   onDelete?: () => void;
   onEdit?: () => void;
   editLabel?: string;
+  editIcon?: IconName;
+  deleteLabel?: string;
   children: ReactNode;
 }): ReactElement {
   const swipe = useSwipeRow({ onDelete, onEdit, fullSwipe: false });
@@ -23,14 +27,14 @@ export function SwipeItem({
       <div className="ui-swipe-actions" aria-hidden={!swipe.active}>
         {onEdit && (
           <button type="button" className="ui-swipe-btn ui-swipe-edit" tabIndex={-1} onClick={() => (swipe.close(), onEdit())}>
-            <Icon name="edit" size={20} />
+            <Icon name={editIcon} size={20} />
             {editLabel}
           </button>
         )}
         {onDelete && (
           <button ref={swipe.del} type="button" className="ui-swipe-btn ui-swipe-delete" tabIndex={-1} onClick={() => (swipe.close(), onDelete())}>
             <Icon name="trash" size={20} />
-            Delete
+            {deleteLabel}
           </button>
         )}
       </div>

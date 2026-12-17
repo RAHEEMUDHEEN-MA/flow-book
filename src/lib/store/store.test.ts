@@ -146,4 +146,22 @@ describe('store: recently deleted', () => {
     expect(await s.purgeExpired()).toBe(1);
     expect((await s.listOutbox()).map((r) => r.id)).toContain(waiting.clientId);
   });
+
+  it('deletes for good now: what is sent goes at once', async () => {
+    const s = createStore({ name: `${name}-forever`, now: () => 1000 });
+    const b = await s.addEntry(chai);
+    const trip = await s.addBook('Trip');
+    await s.setDefaultBook(trip);
+    await s.addEntry(chai);
+    await s.deleteEntry(b.clientId);
+    await s.deleteBook(trip);
+    expect((await s.listDeleted()).books).toHaveLength(1);
+    expect((await s.listDeleted()).entries).toHaveLength(1);
+    await s.sent(await s.listOutbox());
+    await s.deleteForever('book', trip);
+    expect((await s.listDeleted()).books).toEqual([]);
+    await s.deleteForever('entry', b.clientId);
+    expect((await s.listDeleted()).entries).toEqual([]);
+    expect(await s.purgeExpired()).toBe(0);
+  });
 });
