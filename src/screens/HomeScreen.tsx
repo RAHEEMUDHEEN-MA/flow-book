@@ -4,7 +4,6 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { useAccount, CODE_SEEN } from '../app/account';
-import { Mark } from '../components/ui/Mark';
 import { Icon } from '../app/icons';
 import { applyUpdate, useUpdateReady } from '../app/update';
 import { useChipPrefs } from '../app/useChipPrefs';
@@ -196,7 +195,10 @@ export function HomeScreen(): ReactElement {
   return (
     <main className={`home ${other ? 'home-typing-word' : ''}`} data-detent={detent}>
       <header className="home-top">
-        <Mark size={38} className="home-mark" />
+        <button type="button" className="home-book" onClick={() => setPicking(true)} aria-label={`Adding to ${target?.name ?? 'Personal'}. Change book`}>
+          {target?.name ?? 'Personal'}
+          <Icon name="down" size={16} />
+        </button>
         <a className="home-avatar" href="#/more" aria-label="Account and settings">
           {initial}
         </a>
@@ -292,15 +294,6 @@ export function HomeScreen(): ReactElement {
               onSave={() => save('', 'quick')}
               ready={paise > 0}
               saveLabel={paise > 0 ? `Save ${income ? '+' : ''}${formatPaise(paise)}` : 'Type an amount'}
-              lead={
-                <button type="button" className="home-book" onClick={() => setPicking(true)} aria-label={`Saving to ${target?.name ?? 'Personal'}. Change book`}>
-                  <span className="home-book-text">
-                    <small>Saving to</small>
-                    <span>{target?.name ?? 'Personal'}</span>
-                  </span>
-                  <Icon name="down" size={16} />
-                </button>
-              }
             />
           </>
         )}
