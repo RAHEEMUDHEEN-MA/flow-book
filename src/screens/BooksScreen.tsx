@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { useData } from '../app/useStore';
 import { Button } from '../components/ui/Button';
+import { Field } from '../components/ui/Field';
+import { Sheet } from '../components/ui/Sheet';
+import { SwipeItem } from '../components/ui/SwipeItem';
 import { Group, Item } from '../components/ui/Group';
 import { PageHeader } from '../components/ui/PageHeader';
 import { totals } from '../lib/entryText';
@@ -11,6 +14,8 @@ export function BooksScreen(): ReactElement {
   const { data } = useData();
   const [name, setName] = useState('');
   const [current, setCurrent] = useState('');
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState<{ id: string; name: string; count: number } | null>(null);
 
   useEffect(() => {
     if (data) void store.defaultBookId().then(setCurrent);
@@ -35,19 +40,67 @@ export function BooksScreen(): ReactElement {
       <Group>
         {data?.books.map((b) => {
           const t = totals(data.entries.filter((e) => e.bookId === b.clientId));
+          const count = data.entries.filter((e) => e.bookId === b.clientId).length;
           return (
-            <Item
+            <SwipeItem
               key={b.clientId}
-              strong
-              href={`#/books/${b.clientId}`}
-              label={b.name}
-              detail={b.clientId === current ? 'Quick add goes here' : `Spent ${formatPaise(t.expense)}`}
-              value={<span className={t.net > 0 ? 'ui-income' : ''}>{formatPaise(t.net)}</span>}
-              chevron
-            />
+              editLabel="Rename"
+              onEdit={() => setRenaming({ id: b.clientId, name: b.name })}
+              // The book that quick add uses cannot be deleted, here or under Manage.
+              onDelete={b.clientId === current ? undefined : () => setDeleting({ id: b.clientId, name: b.name, count })}
+            >
+              <Item
+                strong
+                href={`#/books/${b.clientId}`}
+                label={b.name}
+                detail={b.clientId === current ? 'Quick add goes here' : `Spent ${formatPaise(t.expense)}`}
+                value={<span className={t.net > 0 ? 'ui-income' : ''}>{formatPaise(t.net)}</span>}
+                chevron
+              />
+            </SwipeItem>
           );
         })}
       </Group>
+      {renaming && (
+        <Sheet title="Rename book" onClose={() => setRenaming(null)}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (renaming.name.trim()) void store.renameBook(renaming.id, renaming.name.trim());
+              setRenaming(null);
+            }}
+          >
+            <Field label="Name" value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value })} maxLength={60} />
+            <div className="ui-stack">
+              <Button kind="primary" block type="submit">
+                Save name
+              </Button>
+            </div>
+          </form>
+        </Sheet>
+      )}
+      {deleting && (
+        <Sheet title="Delete book?" onClose={() => setDeleting(null)}>
+          <p className="ui-sheet-note">
+            {deleting.count === 0 ? `“${deleting.name}” has no entries.` : `“${deleting.name}” and its ${deleting.count} ${deleting.count === 1 ? 'entry' : 'entries'} will be deleted.`} This cannot be undone.
+          </p>
+          <div className="ui-stack">
+            <Button
+              kind="danger"
+              block
+              onClick={() => {
+                void store.deleteBook(deleting.id);
+                setDeleting(null);
+              }}
+            >
+              Delete book
+            </Button>
+            <Button block onClick={() => setDeleting(null)}>
+              Keep it
+            </Button>
+          </div>
+        </Sheet>
+      )}
     </main>
   );
 }
