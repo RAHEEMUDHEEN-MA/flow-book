@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkRegistration, type Registration } from './update';
+import { buildInfo, checkRegistration, releasedAt, type Registration } from './update';
 
 /** A service worker that can be moved through its states by the test. */
 const worker = (state: ServiceWorkerState) => {
@@ -44,5 +44,18 @@ describe('checkRegistration', () => {
   });
   it('knows an update that was already ready', async () => {
     expect(await checkRegistration(reg(), () => true)).toEqual({ ok: true, available: true });
+  });
+});
+
+describe('buildInfo', () => {
+  it('writes the release time in India time', () => {
+    expect(releasedAt('2026-12-17T03:44:01Z')).toBe('17 Dec 2026, 9:14 am');
+    expect(releasedAt('2026-12-17T12:05:00Z')).toBe('17 Dec 2026, 5:35 pm');
+  });
+  it('gives the version and the time', () => {
+    expect(buildInfo('c4253a4', '2026-12-17T03:44:01Z')).toEqual({ version: 'c4253a4', released: '17 Dec 2026, 9:14 am' });
+  });
+  it('leaves the time out when it is not known', () => {
+    expect(buildInfo('dev', 'nonsense')).toEqual({ version: 'dev', released: '' });
   });
 });

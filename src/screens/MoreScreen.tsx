@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react';
 import { Icon } from '../app/icons';
-import { applyUpdate, buildLabel, checkNow, useUpdateReady } from '../app/update';
+import { applyUpdate, buildInfo, checkNow, useUpdateReady } from '../app/update';
 import { CLIENT_ID, deleteAccount, signOut, syncNow, useAccount } from '../app/account';
 import { useThemePref, type ThemePref } from '../app/themePref';
 import { InstallCard } from '../components/InstallCard';
@@ -64,6 +64,7 @@ type Check = 'idle' | 'checking' | 'latest' | 'failed' | 'updating';
 
 /** More → App: which version this is, and a button to look for a newer one. */
 function UpdateCard(): ReactElement {
+  const build = buildInfo();
   const ready = useUpdateReady();
   const [check, setCheck] = useState<Check>('idle');
   const busy = check === 'checking' || check === 'updating';
@@ -82,18 +83,22 @@ function UpdateCard(): ReactElement {
     : check === 'checking'
       ? 'Checking…'
       : check === 'latest'
-        ? `You have the latest version (${buildLabel()})`
+        ? 'You have the latest version'
         : check === 'failed'
           ? 'Could not check. Check your connection and try again.'
-          : `Version ${buildLabel()}`;
+          : '';
   return (
     <div className="card list">
       <button className="list-item" onClick={busy ? undefined : () => void press()} aria-busy={busy}>
         <span className="grow">
           <span className="name">{check === 'updating' ? 'Updating…' : ready ? 'Update available' : 'Check for updates'}</span>
-          <span className="tiny faint" role="status">
-            {sub}
-          </span>
+          {sub && (
+            <span className="tiny faint" role="status">
+              {sub}
+            </span>
+          )}
+          <span className="tiny faint">Version {build.version}</span>
+          {build.released && <span className="tiny faint">Released {build.released}</span>}
         </span>
         <Icon name="refresh" size={20} />
       </button>

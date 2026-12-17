@@ -18,11 +18,16 @@ const INSTALL_WAIT_MS = 20_000;
 /** Installed app: an update found this soon after launch, before any touch or key, is applied right away. */
 const LAUNCH_WINDOW_MS = 15_000;
 
-export const buildLabel = (): string => {
-  const at = new Date(__BUILD_TIME__);
-  const day = Number.isNaN(at.getTime()) ? '' : ` · ${new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' }).format(at)}`;
-  return `${__BUILD_COMMIT__}${day}`;
+const releasedFormat = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+
+/** "17 Dec 2026, 9:14 am" in India time, or "" when the time is not known. */
+export const releasedAt = (iso: string): string => {
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime()) ? '' : releasedFormat.format(at).replace(/\b([AP]M)\b/, (m) => m.toLowerCase());
 };
+
+/** Which build this is: the commit it was made from, and when it was released ("" when not known). */
+export const buildInfo = (commit = __BUILD_COMMIT__, time = __BUILD_TIME__): { version: string; released: string } => ({ version: commit, released: releasedAt(time) });
 
 // ---- Whether a new version is ready, shared by everything that asks ------------------------------
 
