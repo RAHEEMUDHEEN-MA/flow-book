@@ -293,3 +293,4 @@
 .ui-install-glyph-icon { padding: 0; border-radius: 10px; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ui-install { background: var(--surface); } }
 @media (prefers-reduced-transparency: reduce) { .ui-install { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+.ui-deleted-intro { margin: 0 var(--space-4) var(--space-4); color: var(--ink-2); line-height: 1.5; }

@@ -162,6 +162,7 @@ export function MoreScreen(): ReactElement {
       </Group>
       <Group title="App">
         <UpdateItems />
+        <Item label="Recently deleted" href="#/more/deleted" chevron />
         <Item label="Privacy" href="/privacy.html" chevron />
       </Group>
     </main>

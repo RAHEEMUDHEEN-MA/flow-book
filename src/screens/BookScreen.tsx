@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from 'react';
+import { showToast } from '../app/toast';
 import { useData } from '../app/useStore';
 import { EntryList } from '../components/EntryList';
 import { Button } from '../components/ui/Button';
@@ -9,7 +10,7 @@ import { Segmented } from '../components/ui/Segmented';
 import { Sheet } from '../components/ui/Sheet';
 import { totals } from '../lib/entryText';
 import { formatPaise } from '../lib/money';
-import { store } from '../lib/store/store';
+import { KEEP_DAYS, store } from '../lib/store/store';
 
 type Kind = 'all' | 'expense' | 'income';
 
@@ -106,7 +107,6 @@ export function BookScreen({ id }: { id: string }): ReactElement {
               <Button kind="primary" block type="submit">
                 Save name
               </Button>
-              {id === current && <p className="ui-sheet-note">Quick add saves into this book, so it can’t be deleted. Make another book the quick-add book first, then come back.</p>}
               {id !== current && (
                 <>
                   <Button
@@ -118,20 +118,23 @@ export function BookScreen({ id }: { id: string }): ReactElement {
                   >
                     Use for quick add
                   </Button>
-                  <Button
-                    kind="danger"
-                    block
-                    onClick={() => {
-                      if (!confirming) return setConfirming(true);
-                      void store.deleteBook(id);
-                      setManaging(false);
-                      window.location.hash = '/books';
-                    }}
-                  >
-                    {confirming ? `Tap again to delete ${inBook.length} entries` : 'Delete book'}
-                  </Button>
                 </>
               )}
+              <Button
+                kind="danger"
+                block
+                onClick={() => {
+                  if (!confirming) return setConfirming(true);
+                  const bookName = name.trim() || 'book';
+                  void store.deleteBook(id);
+                  showToast(`Deleted “${bookName}”`, () => void store.restoreBook(id));
+                  setManaging(false);
+                  window.location.hash = '/books';
+                }}
+              >
+                {confirming ? `Tap again to delete ${inBook.length} entries` : 'Delete book'}
+              </Button>
+              {confirming && <p className="ui-sheet-note">Kept for {KEEP_DAYS} days in More → Recently deleted.</p>}
             </div>
           </form>
         </Sheet>

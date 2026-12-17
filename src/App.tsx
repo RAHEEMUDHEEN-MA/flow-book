@@ -5,11 +5,13 @@ import { startSync, useAccount } from './app/account';
 import { Icon, type IconName } from './app/icons';
 import { useUpdateReady, useUpdateWatcher } from './app/update';
 import { useKeyboard } from './components/ui/useKeyboard';
+import { store } from './lib/store/store';
 import { Toast } from './components/Toast';
 import { BookScreen } from './screens/BookScreen';
 import { BooksScreen } from './screens/BooksScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { MoreScreen } from './screens/MoreScreen';
+import { RecentlyDeletedScreen } from './screens/RecentlyDeletedScreen';
 import { Welcome } from './screens/Welcome';
 
 const readRoute = (): string => window.location.hash.replace(/^#\/?/, '');
@@ -33,6 +35,7 @@ function App(): ReactElement {
   }, []);
 
   useEffect(() => startSync(), []);
+  useEffect(() => void store.purgeExpired().catch(() => undefined), []);
   const keyboard = useKeyboard();
   useUpdateWatcher();
   const updateReady = useUpdateReady();
@@ -45,7 +48,7 @@ function App(): ReactElement {
 
   let screen: ReactElement;
   if (section === 'books') screen = id ? <BookScreen key={id} id={id} /> : <BooksScreen />;
-  else if (section === 'more') screen = <MoreScreen />;
+  else if (section === 'more') screen = id === 'deleted' ? <RecentlyDeletedScreen /> : <MoreScreen />;
   else screen = <HomeScreen />;
 
   return (
