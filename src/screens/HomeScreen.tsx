@@ -305,7 +305,7 @@ export function HomeScreen(): ReactElement {
           {data && entries.length === 0 ? (
             <EmptyState title="Nothing yet" hint="Type an amount, then tap what it was for." />
           ) : (
-            <EntryGroups entries={entries} bookName={bookName} fresh={fresh} onOpen={setOpen} onUndo={undo} firstList={list} />
+            <EntryGroups entries={entries} bookName={bookName} fresh={fresh} onOpen={setOpen} onUndo={undo} onDelete={remove} firstList={list} />
           )}
         </Panel>
       )}

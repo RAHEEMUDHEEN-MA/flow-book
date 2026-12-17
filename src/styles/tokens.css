@@ -17,6 +17,12 @@
   --danger: #b3232f;     /* errors and deleting, nothing else */
   --danger-soft: #fdecee;
   --scrim: rgb(0 0 0 / 0.42);
+  /* Glass: only for a layer that content passes behind (the tab bar, the page header, the entries panel). A tint, a blur,
+     and a one-pixel highlight along the top edge, where light would catch. */
+  --glass: rgb(255 255 255 / 0.74);
+  --glass-edge: rgb(255 255 255 / 0.85);
+  --glass-blur: saturate(180%) blur(24px);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.05), 0 10px 30px rgb(0 0 0 / 0.1);
   color-scheme: light;
 
   /* Type: the phone's own font, so nothing is downloaded and Malayalam works */
@@ -43,7 +49,8 @@
   /* Radius */
   --radius-s: 8px;
   --radius-m: 14px;      /* keys, buttons, inputs */
-  --radius-l: 24px;      /* sheets */
+  --radius-l: 28px;      /* sheets and the entries panel */
+  --radius-card: 20px;   /* cards */
   --radius-full: 999px;
 
   /* Motion: transform and opacity only */
@@ -68,6 +75,9 @@
     --danger: #ff9aa2;
     --danger-soft: #311519;
     --scrim: rgb(0 0 0 / 0.6);
+    --glass: rgb(34 34 38 / 0.68);
+    --glass-edge: rgb(255 255 255 / 0.12);
+    --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px rgb(0 0 0 / 0.6);
     color-scheme: dark;
   }
 }
@@ -85,5 +95,8 @@
   --danger: #ff9aa2;
   --danger-soft: #311519;
   --scrim: rgb(0 0 0 / 0.6);
+  --glass: rgb(34 34 38 / 0.68);
+  --glass-edge: rgb(255 255 255 / 0.12);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }

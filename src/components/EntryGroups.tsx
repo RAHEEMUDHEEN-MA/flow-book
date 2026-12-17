@@ -41,6 +41,7 @@ export function EntryGroups({
   fresh = null,
   onOpen,
   onUndo,
+  onDelete,
   firstList,
 }: {
   /** Newest first. */
@@ -51,6 +52,8 @@ export function EntryGroups({
   fresh?: string | null;
   onOpen: (entry: Entry) => void;
   onUndo?: (id: string) => void;
+  /** Swiping a row left asks for this. */
+  onDelete?: (entry: Entry) => void;
   /** The first day's list, for the rows' slide when others come or go. */
   firstList?: RefObject<HTMLUListElement>;
 }): ReactElement {
@@ -74,6 +77,8 @@ export function EntryGroups({
                 income={e.type === 'income'}
                 arriving={e.clientId === fresh}
                 onOpen={() => onOpen(e)}
+                onEdit={() => onOpen(e)}
+                onDelete={onDelete && (() => onDelete(e))}
                 onUndo={onUndo && e.clientId === fresh ? () => onUndo(e.clientId) : undefined}
               />
             ))}
