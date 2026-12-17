@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { startSync } from './app/account';
 import { Icon, type IconName } from './app/icons';
+import { useUpdateReady, useUpdateWatcher } from './app/update';
 import { useKeyboard } from './components/ui/useKeyboard';
 import { Toast } from './components/Toast';
 import { BookScreen } from './screens/BookScreen';
@@ -32,6 +33,8 @@ function App(): ReactElement {
 
   useEffect(() => startSync(), []);
   const keyboard = useKeyboard();
+  useUpdateWatcher();
+  const updateReady = useUpdateReady();
 
   const [section = '', id] = route.split('/');
 
@@ -56,6 +59,7 @@ function App(): ReactElement {
             <a key={t.label} className="tab" href={t.route ? `#/${t.route}` : '#'} aria-current={section === t.route ? 'page' : undefined}>
               <span className="tab-icon">
                 <Icon name={t.icon} size={22} />
+                {t.route === 'more' && updateReady && <span className="tab-dot" role="img" aria-label="Update available" />}
               </span>
               {t.label}
             </a>

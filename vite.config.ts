@@ -1,11 +1,22 @@
+import { execSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/** The commit this build is made from, shown under More so a person can tell which version they are on. */
+const commit = (() => {
+  try {
+    return process.env.GITHUB_SHA?.slice(0, 7) || execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return 'dev';
+  }
+})();
+
 // https://vitejs.dev/config/
 export default defineConfig({
+  define: { __BUILD_COMMIT__: JSON.stringify(commit), __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   // In development the API runs on its own port (npm run dev:server).
   server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   // The redesign's preview pages (mock data) go out with the app, at /design/, so they can be reviewed from a phone

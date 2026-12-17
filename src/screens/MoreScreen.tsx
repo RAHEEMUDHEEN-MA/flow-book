@@ -1,4 +1,6 @@
 import { useState, type ReactElement } from 'react';
+import { Icon } from '../app/icons';
+import { applyUpdate, buildLabel, checkNow, useUpdateReady } from '../app/update';
 import { CLIENT_ID, deleteAccount, signOut, syncNow, useAccount } from '../app/account';
 import { useThemePref, type ThemePref } from '../app/themePref';
 import { InstallCard } from '../components/InstallCard';
@@ -58,6 +60,47 @@ function AccountCard(): ReactElement | null {
   );
 }
 
+type Check = 'idle' | 'checking' | 'latest' | 'failed' | 'updating';
+
+/** More → App: which version this is, and a button to look for a newer one. */
+function UpdateCard(): ReactElement {
+  const ready = useUpdateReady();
+  const [check, setCheck] = useState<Check>('idle');
+  const busy = check === 'checking' || check === 'updating';
+  const press = async () => {
+    if (ready) {
+      setCheck('updating');
+      applyUpdate();
+      return;
+    }
+    setCheck('checking');
+    const result = await checkNow();
+    setCheck(!result.ok ? 'failed' : result.available ? 'idle' : 'latest');
+  };
+  const sub = ready
+    ? 'Tap to update to the new version'
+    : check === 'checking'
+      ? 'Checking…'
+      : check === 'latest'
+        ? `You have the latest version (${buildLabel()})`
+        : check === 'failed'
+          ? 'Could not check. Check your connection and try again.'
+          : `Version ${buildLabel()}`;
+  return (
+    <div className="card list">
+      <button className="list-item" onClick={busy ? undefined : () => void press()} aria-busy={busy}>
+        <span className="grow">
+          <span className="name">{check === 'updating' ? 'Updating…' : ready ? 'Update available' : 'Check for updates'}</span>
+          <span className="tiny faint" role="status">
+            {sub}
+          </span>
+        </span>
+        <Icon name="refresh" size={20} />
+      </button>
+    </div>
+  );
+}
+
 export function MoreScreen(): ReactElement {
   const [theme, setTheme] = useThemePref();
   const { account } = useAccount();
@@ -77,6 +120,7 @@ export function MoreScreen(): ReactElement {
         </div>
       </div>
       <InstallCard always />
+      <UpdateCard />
       {!account && <p className="small muted">Your entries are saved on this phone only.{CLIENT_ID ? '' : ' Backup is not available yet.'}</p>}
       <p className="small muted">
         <a href="/privacy.html">Privacy</a>

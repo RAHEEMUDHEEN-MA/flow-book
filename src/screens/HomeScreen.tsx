@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { useChipPrefs } from '../app/useChipPrefs';
+import { applyUpdate, useUpdateReady } from '../app/update';
 import { useData } from '../app/useStore';
 import { ChipSheet } from '../components/ChipSheet';
 import { EntrySheet } from '../components/EntrySheet';
@@ -51,6 +52,7 @@ const isTyping = (target: EventTarget | null) => target instanceof HTMLElement &
 export function HomeScreen(): ReactElement {
   const { data, failed } = useData();
   const today = useToday();
+  const updateReady = useUpdateReady();
   const [digits, setDigits] = useState('');
   const [income, setIncome] = useState(false);
   const [other, setOther] = useState(false);
@@ -185,6 +187,17 @@ export function HomeScreen(): ReactElement {
       </Amount>
 
       <div className="home-scroll">
+        {updateReady && (
+          <Status
+            action={
+              <Button kind="link" onClick={applyUpdate}>
+                Update
+              </Button>
+            }
+          >
+            A new version is ready.
+          </Status>
+        )}
         {failed && <Status tone="error">This browser is not letting the app save. Private browsing can cause this.</Status>}
         {data && todays.length === 0 && <EmptyState title="Nothing today yet" hint="Type an amount, then tap what it was for." />}
         <ul className="ui-rows" ref={list}>
