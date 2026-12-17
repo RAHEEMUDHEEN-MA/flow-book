@@ -53,6 +53,8 @@ const isTyping = (target: EventTarget | null) => target instanceof HTMLElement &
 
 /** The recovery-code reminder waits until the person has some entries worth keeping. */
 const REMIND_AFTER = 5;
+/** A little longer than the pad's slide (--dur-sheet, 240ms). */
+const SLIDE_MS = 400;
 
 export function HomeScreen(): ReactElement {
   const { data, failed } = useData();
@@ -70,8 +72,8 @@ export function HomeScreen(): ReactElement {
   const [holding, setHolding] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [tucked, setTucked] = useState(false);
-  const padBody = useRef<HTMLDivElement>(null);
   const lastTop = useRef(0);
+  const settling = useRef(0);
   const [deleted, setDeleted] = useState<{ id: string; text: string } | null>(null);
   const undone = useRef({ id: '', digits: '', income: false });
   const pad = useRef({ digits, income });
@@ -186,9 +188,9 @@ export function HomeScreen(): ReactElement {
       </>
     ) : null;
 
-  // Reading the list: scrolling down tucks the pad away so the list gets the room; the top of the list, or the Add
-  // bar, brings it back. It only tucks when the list is longer than the room it would then have, or the list would
-  // shrink back and bring the pad straight back.
+  // Reading the list: scrolling down tucks the pad away so the list gets the room; reaching the top of the list, or
+  // the Add bar, brings it back. The list growing into the freed room moves its scroll position by itself, so scrolls
+  // during the slide are ignored; and once it all fits there is nothing to scroll, so only the Add bar brings it back.
   const typing = Boolean(digits) || other;
   const hidden = tucked && !typing;
   const onScroll = (event: UIEvent<HTMLDivElement>) => {
@@ -196,9 +198,15 @@ export function HomeScreen(): ReactElement {
     const top = el.scrollTop;
     const goingDown = top > lastTop.current;
     lastTop.current = top;
+    if (Date.now() < settling.current) return;
+    const longer = el.scrollHeight > el.clientHeight + 8;
     if (tucked) {
-      if (top <= 0) setTucked(false);
-    } else if (goingDown && top > 24 && el.scrollHeight > el.clientHeight + (padBody.current?.offsetHeight ?? 0) + 16) {
+      if (top <= 0 && longer) {
+        settling.current = Date.now() + SLIDE_MS;
+        setTucked(false);
+      }
+    } else if (goingDown && top > 24 && longer) {
+      settling.current = Date.now() + SLIDE_MS;
       setTucked(true);
     }
   };
@@ -293,7 +301,7 @@ export function HomeScreen(): ReactElement {
       )}
       <div className={`home-pad ${hidden ? 'tucked' : ''}`} aria-hidden={hidden || undefined}>
         <div className="home-pad-inner">
-        <div className="home-pad-body" ref={padBody}>
+        <div className="home-pad-body">
         {deleted && (
           <UndoBar
             text={deleted.text}
