@@ -27,8 +27,8 @@
   <style>
     /* Critical CSS: the page colour before the stylesheet arrives, so neither theme flashes the other */
     html { background: #f3f3f6; }
-    @media (prefers-color-scheme: dark) { html:not([data-theme='light']) { background: #000000; } }
-    html[data-theme='dark'] { background: #000000; }
+    @media (prefers-color-scheme: dark) { html:where(:not([data-theme='light'])) { background: #000000; } }
+    html:where([data-theme='dark']) { background: #000000; }
   </style>
 </head>
 

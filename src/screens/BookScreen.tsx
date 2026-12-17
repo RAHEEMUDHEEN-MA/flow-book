@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from 'react';
+import { showToast } from '../app/toast';
 import { useData } from '../app/useStore';
 import { EntryList } from '../components/EntryList';
 import { Button } from '../components/ui/Button';
@@ -9,7 +10,7 @@ import { Segmented } from '../components/ui/Segmented';
 import { Sheet } from '../components/ui/Sheet';
 import { totals } from '../lib/entryText';
 import { formatPaise } from '../lib/money';
-import { store } from '../lib/store/store';
+import { KEEP_DAYS, store } from '../lib/store/store';
 
 type Kind = 'all' | 'expense' | 'income';
 
@@ -45,6 +46,8 @@ export function BookScreen({ id }: { id: string }): ReactElement {
     );
   }
   const t = totals(inBook);
+  // Three side by side while the figures are short; once one is long, one per line, so no figure is ever broken in two.
+  const stacked = [t.income, t.expense, t.net].some((v) => formatPaise(v).length > 8);
 
   const rename = (event: FormEvent) => {
     event.preventDefault();
@@ -66,7 +69,7 @@ export function BookScreen({ id }: { id: string }): ReactElement {
           },
         }}
       />
-      <div className="ui-summary">
+      <div className="ui-summary" data-stack={stacked || undefined}>
         <div>
           <span className="ui-stat-label">In</span>
           <span className="ui-stat-value ui-income">{formatPaise(t.income)}</span>
@@ -115,20 +118,23 @@ export function BookScreen({ id }: { id: string }): ReactElement {
                   >
                     Use for quick add
                   </Button>
-                  <Button
-                    kind="danger"
-                    block
-                    onClick={() => {
-                      if (!confirming) return setConfirming(true);
-                      void store.deleteBook(id);
-                      setManaging(false);
-                      window.location.hash = '/books';
-                    }}
-                  >
-                    {confirming ? `Tap again to delete ${inBook.length} entries` : 'Delete book'}
-                  </Button>
                 </>
               )}
+              <Button
+                kind="danger"
+                block
+                onClick={() => {
+                  if (!confirming) return setConfirming(true);
+                  const bookName = name.trim() || 'book';
+                  void store.deleteBook(id);
+                  showToast(`Deleted “${bookName}”`, () => void store.restoreBook(id));
+                  setManaging(false);
+                  window.location.hash = '/books';
+                }}
+              >
+                {confirming ? `Tap again to delete ${inBook.length} entries` : 'Delete book'}
+              </Button>
+              {confirming && <p className="ui-sheet-note">Kept for {KEEP_DAYS} days in More → Recently deleted.</p>}
             </div>
           </form>
         </Sheet>

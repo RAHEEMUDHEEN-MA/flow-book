@@ -25,17 +25,20 @@ export function Amount({
   caption,
   value,
   income = false,
+  muted = false,
   error,
   children,
 }: {
   caption: ReactNode;
   value: string | null;
   income?: boolean;
+  /** The figure is a placeholder (nothing typed yet), so it is drawn faint. */
+  muted?: boolean;
   error?: string;
   children?: ReactNode;
 }): ReactElement {
   return (
-    <section className="ui-amount" aria-live="polite" aria-busy={value === null || undefined}>
+    <section className={`ui-amount ${muted ? 'ui-amount-muted' : ''}`} aria-live="polite" aria-busy={value === null || undefined}>
       <p className="ui-amount-caption">{caption}</p>
       <p className={`ui-amount-value ${income ? 'ui-income' : ''}`} style={value === null ? undefined : { fontSize: fit(value) }}>
         {value === null ? null : <Money text={value} />}

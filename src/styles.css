@@ -15,10 +15,13 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; background: var(--bg); }
+html, body { margin: 0; min-height: 100%; }
+/* A soft wash of the accent behind everything. It gives the glass something to frost; without colour behind it, blur on a flat page is invisible. */
+html { background: linear-gradient(var(--bg), transparent 160px) fixed, radial-gradient(120% 45% at 0% 14%, rgb(99 102 241 / 0.32), transparent 70%) fixed, radial-gradient(110% 45% at 100% 100%, rgb(167 139 250 / 0.28), transparent 70%) fixed, var(--bg); }
 /* An app, not a page: nothing drags sideways, the edges don't bounce, and a double tap doesn't zoom. */
 html, body { overflow-x: hidden; overscroll-behavior: none; touch-action: pan-y; }
 body { -webkit-touch-callout: none; }
+/* A soft wash of the accent behind everything. It gives the glass something to frost; without colour behind it, blur on a flat page is invisible. */
 input, textarea, select { -webkit-touch-callout: default; -webkit-user-select: text; user-select: text; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
@@ -38,7 +41,7 @@ h1, p { margin: 0; }
 .tabbar { position: fixed; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 10px); z-index: 30; display: flex; justify-content: center; pointer-events: none; }
 .tabbar-inner { position: relative; display: flex; align-items: stretch; gap: var(--space-1); width: 100%; max-width: 320px; height: var(--tab-h); padding: 6px; pointer-events: auto; border-radius: 30px; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 1px var(--line), var(--shadow-float); }
 /* Over Home the entries panel runs behind it, so it is almost solid there; elsewhere lists scroll under real glass. */
-.app.is-home .tabbar-inner { background: color-mix(in srgb, var(--surface) 95%, transparent); }
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .tabbar-inner { background: var(--surface); } }
 @media (prefers-reduced-transparency: reduce) { .tabbar-inner { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }
 .tab { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 24px; color: var(--ink-2); font-size: 0.6875rem; font-weight: var(--weight-strong); line-height: 1; letter-spacing: 0.01em; transition: color 200ms; }
@@ -53,7 +56,7 @@ h1, p { margin: 0; }
 .tab-dot { position: absolute; top: -3px; right: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-sizing: content-box; }
 
 /* ---- Toast: a dark pill above the tab bar, with the one thing to undo ---- */
-.toast { position: fixed; left: var(--space-4); right: var(--space-4); bottom: calc(var(--tabbar) + var(--safe-bottom) + var(--space-3)); z-index: 40; max-width: 528px; margin: 0 auto; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); border-radius: var(--radius-m); background: var(--ink); color: var(--bg); font-size: 0.9375rem; font-weight: var(--weight-strong); box-shadow: var(--shadow-float); animation: toast-in var(--dur-sheet) var(--ease-out) both; }
+.toast { position: fixed; left: var(--space-4); right: var(--space-4); bottom: calc(var(--tabbar) + var(--safe-bottom) + var(--space-3)); z-index: 40; max-width: 528px; margin: 0 auto; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); border-radius: var(--radius-m); background: color-mix(in srgb, var(--ink) 84%, transparent); -webkit-backdrop-filter: saturate(160%) blur(20px); backdrop-filter: saturate(160%) blur(20px); color: var(--bg); font-size: 0.9375rem; font-weight: var(--weight-strong); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), var(--shadow-float); animation: toast-in var(--dur-sheet) var(--ease-out) both; }
 .toast-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .toast button { min-height: 44px; padding: 0 var(--space-4); border-radius: 10px; font-weight: var(--weight-heavy); text-decoration: underline; text-underline-offset: 3px; transition: opacity var(--dur-press); }
 .toast button:active { opacity: 0.6; transition-duration: 0ms; }

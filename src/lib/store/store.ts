@@ -56,6 +56,19 @@ interface Schema extends DBSchema {
 }
 
 const DEFAULT_BOOK = 'defaultBookId';
+
+/** How long a deleted book or entry can still be got back. */
+export const KEEP_DAYS = 30;
+const KEEP_MS = KEEP_DAYS * 86_400_000;
+
+/** Whole days a deleted item has left, at least 1 while it can still be restored. */
+export const daysLeft = (deletedAt: number, at: number): number => Math.max(1, Math.ceil((deletedAt + KEEP_MS - at) / 86_400_000));
+
+export interface DeletedBook extends Book {
+  /** Entries that went with it, and come back with it. */
+  entries: number;
+}
+
 const ALL: StoreNames<Schema>[] = ['books', 'entries', 'wordRules', 'outbox', 'meta'];
 
 const outboxRow = (table: SyncTable, id: string, changedAt: number): OutboxRow => ({ key: `${table}:${id}`, table, id, changedAt });
@@ -197,20 +210,79 @@ export const createStore = ({ name = 'flow-book', now = Date.now }: { name?: str
       changed();
     },
 
-    /** Deletes a book with its entries. The book for quick add can't be deleted. */
+    /**
+     * Deletes a book with its entries, all with one mark, so restoring the book brings back exactly those. Any book can
+     * go, quick add's too: the next one is picked (or a new Personal made) at once, so there is always somewhere to save.
+     */
     async deleteBook(clientId: string): Promise<boolean> {
       const done = await write(async (tx) => {
         const book = (await tx.objectStore('books').get(clientId)) as Book | undefined;
-        if (!book || clientId === (await ensureDefaultBook(tx))) return false;
+        if (!book || book.deletedAt !== null) return false;
         const at = now();
         await putBook(tx, { ...book, deletedAt: at, updatedAt: at });
         for (const e of (await tx.objectStore('entries').getAll()) as Entry[]) {
           if (e.bookId === clientId && e.deletedAt === null) await putEntry(tx, { ...e, deletedAt: at, updatedAt: at });
         }
+        await ensureDefaultBook(tx);
         return true;
       });
       changed();
       return done;
+    },
+
+    /** Brings back a deleted book and the entries that were deleted with it (not ones deleted earlier on their own). */
+    async restoreBook(clientId: string): Promise<boolean> {
+      const done = await write(async (tx) => {
+        const book = (await tx.objectStore('books').get(clientId)) as Book | undefined;
+        if (!book || book.deletedAt === null) return false;
+        const at = now();
+        for (const e of (await tx.objectStore('entries').getAll()) as Entry[]) {
+          if (e.bookId === clientId && e.deletedAt === book.deletedAt) await putEntry(tx, { ...e, deletedAt: null, updatedAt: at });
+        }
+        await putBook(tx, { ...book, deletedAt: null, updatedAt: at });
+        return true;
+      });
+      changed();
+      return done;
+    },
+
+    /**
+     * What can still be got back: books deleted in the last 30 days, and entries deleted on their own in that time
+     * (from books that are still here; the rest are inside their deleted book). Newest deletion first.
+     */
+    async listDeleted(): Promise<{ books: DeletedBook[]; entries: Entry[] }> {
+      const d = await db();
+      const [books, entries] = await Promise.all([d.getAll('books'), d.getAll('entries')]);
+      const at = now();
+      const fresh = (x: { deletedAt: number | null }): x is { deletedAt: number } => x.deletedAt !== null && at - x.deletedAt < KEEP_MS;
+      const activeBooks = new Set(books.filter((b) => b.deletedAt === null).map((b) => b.clientId));
+      return {
+        books: books
+          .filter(fresh)
+          .map((b) => ({ ...b, entries: entries.filter((e) => e.bookId === b.clientId && e.deletedAt === b.deletedAt).length }))
+          .sort((a, b) => b.deletedAt! - a.deletedAt!),
+        entries: entries.filter((e) => fresh(e) && activeBooks.has(e.bookId)).sort((a, b) => b.deletedAt! - a.deletedAt!),
+      };
+    },
+
+    /**
+     * Removes for good what was deleted more than 30 days ago. A record whose delete has not reached the server yet is
+     * kept, so the server never keeps a copy that this phone has forgotten about.
+     */
+    async purgeExpired(): Promise<number> {
+      return write(async (tx) => {
+        const at = now();
+        const waiting = new Set(((await tx.objectStore('outbox').getAll()) as OutboxRow[]).map((r) => r.key));
+        let gone = 0;
+        for (const table of ['entries', 'books'] as const) {
+          for (const r of (await tx.objectStore(table).getAll()) as Array<Book | Entry>) {
+            if (r.deletedAt === null || at - r.deletedAt < KEEP_MS || waiting.has(`${table}:${r.clientId}`)) continue;
+            await tx.objectStore(table).delete(r.clientId);
+            gone += 1;
+          }
+        }
+        return gone;
+      });
     },
 
     async listOutbox(): Promise<OutboxRow[]> {

@@ -73,11 +73,9 @@ describe('store: editing, word memory and books', () => {
   });
 
   it('deletes a book with its entries, but not the quick-add book', async () => {
-    const personal = await store.defaultBookId();
     const trip = await store.addBook('Trip');
     const entry = await store.addEntry(chai);
     await store.updateEntry(entry.clientId, { bookId: trip });
-    expect(await store.deleteBook(personal)).toBe(false);
     expect(await store.deleteBook(trip)).toBe(true);
     expect(await store.listEntries()).toEqual([]);
     expect((await store.listBooks()).map((b) => b.name)).toEqual(['Personal']);
@@ -88,5 +86,64 @@ describe('store: editing, word memory and books', () => {
     await store.adoptDefaultBook('account-book');
     expect((await store.listEntries())[0]!.bookId).toBe('account-book');
     expect((await store.listOutbox()).map((r) => r.table)).toEqual(['entries']);
+  });
+});
+
+describe('store: recently deleted', () => {
+  const DAY = 86_400_000;
+
+  it('deletes any book, quick add’s too, and picks another to save into', async () => {
+    const personal = await store.defaultBookId();
+    const trip = await store.addBook('Trip');
+    expect(await store.deleteBook(personal)).toBe(true);
+    expect(await store.defaultBookId()).toBe(trip);
+    expect((await store.listBooks()).map((b) => b.name)).toEqual(['Trip']);
+  });
+
+  it('makes a new Personal when the only book is deleted', async () => {
+    const only = await store.defaultBookId();
+    await store.deleteBook(only);
+    const books = await store.listBooks();
+    expect(books.map((b) => b.name)).toEqual(['Personal']);
+    expect(books[0]!.clientId).not.toBe(only);
+  });
+
+  it('restores a book with the entries that went with it, but not ones deleted earlier', async () => {
+    const trip = await store.addBook('Trip');
+    const a = await store.addEntry(chai);
+    const b = await store.addEntry({ ...chai, description: 'milk' });
+    await store.updateEntry(a.clientId, { bookId: trip });
+    await store.updateEntry(b.clientId, { bookId: trip });
+    await store.deleteEntry(b.clientId);
+    await store.deleteBook(trip);
+    const deleted = await store.listDeleted();
+    expect(deleted.books.map((x) => [x.name, x.entries])).toEqual([['Trip', 1]]);
+    expect(deleted.entries).toEqual([]);
+    expect(await store.restoreBook(trip)).toBe(true);
+    expect((await store.listEntries()).map((e) => e.description)).toEqual(['chai']);
+  });
+
+  it('lists an entry deleted on its own, and brings it back', async () => {
+    const e = await store.addEntry(chai);
+    await store.deleteEntry(e.clientId);
+    expect((await store.listDeleted()).entries.map((x) => x.clientId)).toEqual([e.clientId]);
+    await store.restoreEntry(e.clientId);
+    expect((await store.listDeleted()).entries).toEqual([]);
+  });
+
+  it('forgets what was deleted over 30 days ago, but not what has not been sent yet', async () => {
+    let at = 1000;
+    const s = createStore({ name: `${name}-purge`, now: () => at });
+    const old = await s.addEntry(chai);
+    const waiting = await s.addEntry({ ...chai, description: 'unsent' });
+    await s.deleteEntry(old.clientId);
+    await s.deleteEntry(waiting.clientId);
+    // The server has taken the first delete only.
+    const rows = (await s.listOutbox()).filter((r) => r.id === old.clientId);
+    await s.sent(rows);
+    at += 31 * DAY;
+    expect((await s.listDeleted()).entries).toEqual([]);
+    expect(await s.purgeExpired()).toBe(1);
+    expect((await s.listOutbox()).map((r) => r.id)).toContain(waiting.clientId);
   });
 });

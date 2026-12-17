@@ -5,6 +5,9 @@ export const REVEAL = 88;
 const GAP = 12;
 /** Past this share of the row's width, letting go does the delete itself. */
 const COMMIT = 0.55;
+/** How much of the finger's travel a row follows while Delete is coming into view, and after. */
+const RESIST = 0.62;
+const PULL = 0.9;
 /** Moved less than this (pixels) is a tap, not a swipe. */
 const INTENT = 8;
 
@@ -20,7 +23,7 @@ const restX = (rest: Rest): number => (rest === 'delete' ? -REVEAL : rest === 'e
  * Pulled past half the row, Delete happens on release. The movement is written straight to the element, so a drag
  * never waits on a re-render. Vertical drags are left to the page, so scrolling still works.
  */
-export function useSwipeRow({ onDelete, onEdit }: { onDelete?: () => void; onEdit?: () => void }) {
+export function useSwipeRow({ onDelete, onEdit, fullSwipe = true }: { onDelete?: () => void; onEdit?: () => void; fullSwipe?: boolean }) {
   const body = useRef<HTMLDivElement>(null);
   const del = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLLIElement>(null);
@@ -42,6 +45,11 @@ export function useSwipeRow({ onDelete, onEdit }: { onDelete?: () => void; onEdi
     el.style.transition = animate ? 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)' : 'none';
     el.style.transform = x ? `translateX(${x}px)` : '';
     if (del.current) del.current.style.width = `${Math.max(REVEAL, -x) - GAP}px`;
+    const row = root.current;
+    if (row) {
+      row.style.setProperty('--p', String(Math.min(1, Math.abs(x) / REVEAL)));
+      row.toggleAttribute('data-armed', Boolean(onDelete) && fullSwipe && x <= -(row.offsetWidth * COMMIT));
+    }
   };
 
   const settle = (next: Rest) => {
@@ -71,11 +79,24 @@ export function useSwipeRow({ onDelete, onEdit }: { onDelete?: () => void; onEdi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rest]);
 
-  const band = (raw: number): number => {
-    const extra = Math.abs(raw) - REVEAL;
-    if (extra <= 0) return raw;
-    // Delete follows the finger on to the full pull; Edit stiffens, since it has nowhere further to go.
-    return raw < 0 ? raw : REVEAL + Math.min(extra * 0.3, 24);
+  /**
+   * Delete is the serious one, so it is heavy: the row moves about six tenths of what the finger does until the button
+   * is showing, and nine tenths after. Edit follows the finger. Where there is no full-swipe delete, Delete stops at the
+   * button with a little give. `heavy` turns a finger position into a row position, and `light` turns it back.
+   */
+  const heavy = (raw: number): number => {
+    if (raw >= 0) {
+      const extra = raw - REVEAL;
+      return extra <= 0 ? raw : REVEAL + Math.min(extra * 0.3, 24);
+    }
+    const a = -raw;
+    if (!fullSwipe) return -Math.min(REVEAL + 24, a * RESIST <= REVEAL ? a * RESIST : REVEAL + (a * RESIST - REVEAL) * 0.25);
+    return -(a <= REVEAL / RESIST ? a * RESIST : REVEAL + (a - REVEAL / RESIST) * PULL);
+  };
+  const light = (x: number): number => {
+    if (x >= 0) return x;
+    const a = -x;
+    return -(a <= REVEAL ? a / RESIST : REVEAL / RESIST + (a - REVEAL) / PULL);
   };
 
   const handlers = {
@@ -100,10 +121,10 @@ export function useSwipeRow({ onDelete, onEdit }: { onDelete?: () => void; onEdi
       const now = Date.now();
       d.v = (e.clientX - d.last) / Math.max(1, now - d.time);
       [d.last, d.time] = [e.clientX, now];
-      let raw = d.base + dx;
+      let raw = light(d.base) + dx;
       if (!onDelete) raw = Math.max(0, raw);
       if (!onEdit) raw = Math.min(0, raw);
-      d.x = band(raw);
+      d.x = heavy(raw);
       place(d.x, false);
     },
     onPointerUp: () => {
@@ -114,7 +135,7 @@ export function useSwipeRow({ onDelete, onEdit }: { onDelete?: () => void; onEdi
       swallow.current = true;
       window.setTimeout(() => (swallow.current = false), 60);
       const width = root.current?.offsetWidth ?? 320;
-      if (onDelete && d.x <= -width * COMMIT) {
+      if (onDelete && fullSwipe && d.x <= -width * COMMIT) {
         place(-width, true);
         window.setTimeout(() => {
           if (!live.current) return;
@@ -126,8 +147,9 @@ export function useSwipeRow({ onDelete, onEdit }: { onDelete?: () => void; onEdi
         return;
       }
       let next: Rest = 'closed';
-      if (Math.abs(d.v) > 0.4) next = d.v < 0 ? (d.base > 0 ? 'closed' : 'delete') : d.base < 0 ? 'closed' : 'edit';
-      else next = d.x < -REVEAL / 2 ? 'delete' : d.x > REVEAL / 2 ? 'edit' : 'closed';
+      // Opening Delete takes a firmer flick, or a longer pull, than opening Edit.
+      if (Math.abs(d.v) > (d.v < 0 ? 0.7 : 0.4)) next = d.v < 0 ? (d.base > 0 ? 'closed' : 'delete') : d.base < 0 ? 'closed' : 'edit';
+      else next = d.x < -REVEAL * 0.7 ? 'delete' : d.x > REVEAL / 2 ? 'edit' : 'closed';
       if ((next === 'delete' && !onDelete) || (next === 'edit' && !onEdit)) next = 'closed';
       settle(next);
     },

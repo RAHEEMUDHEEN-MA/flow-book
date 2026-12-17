@@ -70,6 +70,8 @@ export function HomeScreen(): ReactElement {
   const [other, setOther] = useState(false);
   const [word, setWord] = useState('');
   const [error, setError] = useState('');
+  // Once you reach for the pad, the big figure is the entry you are about to make, not today's total.
+  const [entering, setEntering] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
   const [open, setOpen] = useState<Entry | null>(null);
   const [prefs, changePrefs] = useChipPrefs();
@@ -116,13 +118,18 @@ export function HomeScreen(): ReactElement {
     const useUsual = !digits && usual !== null;
     const result = padEntry(useUsual ? paiseToInput(usual) : digits, useUsual ? false : income, what, source);
     if (!result.ok) {
-      setError(result.message);
+      if (digits) setError(result.message);
+      else {
+        setError('');
+        setEntering(true);
+      }
       return;
     }
     const before = { digits, income };
     if (what) changePrefs((p) => unhide(p, what));
     // The pad is clear at once, so the next amount can start while this one is written.
     setDigits('');
+    setEntering(false);
     setIncome(false);
     setOther(false);
     setWord('');
@@ -199,8 +206,9 @@ export function HomeScreen(): ReactElement {
 
       <div className="home-main">
         <Amount
-          caption={digits ? (income ? 'Income' : 'New expense') : bookName ? 'Spent today · all books' : 'Spent today'}
-          value={digits ? typed : total === null ? null : formatPaise(total)}
+          caption={digits || entering ? (income ? 'Income' : 'New expense') : bookName ? 'Spent today · all books' : 'Spent today'}
+          value={digits ? typed : entering ? '₹0' : total === null ? null : formatPaise(total)}
+          muted={!digits && entering}
           income={Boolean(digits) && income}
           error={error}
         >
@@ -211,6 +219,8 @@ export function HomeScreen(): ReactElement {
                 {income ? 'Make expense' : 'Make income'}
               </Button>
             </>
+          ) : entering ? (
+            'Type an amount'
           ) : fresh ? (
             <span className="logged ui-appear">✓ Logged</span>
           ) : (
@@ -262,7 +272,7 @@ export function HomeScreen(): ReactElement {
         ) : (
           <>
             <div className="ui-chip-row">
-              <Chip word="Other…" other className="ui-chip-pill" icon={<Icon name="plus" size={16} />} onClick={() => (paise ? setOther(true) : setError('Type an amount first'))} />
+              <Chip word="Other…" other className="ui-chip-pill" icon={<Icon name="plus" size={16} />} onClick={() => (paise ? setOther(true) : setEntering(true))} />
               {words.length === 0 && <span className="ui-chip-row-hint">{income && digits ? 'Income you name shows up here' : 'Words you use often show up here'}</span>}
               {words.map((w) => (
                 <Chip
