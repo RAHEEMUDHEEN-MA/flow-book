@@ -11,7 +11,7 @@ import { linkGoogle, recover, signIn, startGuest } from '../src/lib/session';
 import { createStore } from '../src/lib/store/store';
 import { syncOnce } from '../src/lib/sync';
 import { buildApp } from './app';
-import { MIGRATIONS, openDb, type Db } from './db';
+import { MIGRATIONS, openDb, purgeExpiredSessions, type Db } from './db';
 
 let db: Db;
 let app: Awaited<ReturnType<typeof buildApp>>;
@@ -338,4 +338,65 @@ describe('guest accounts', () => {
     upgraded.close();
     rmSync(dir, { recursive: true });
   });
+
+describe('ending sessions', () => {
+  const status = async (p: ReturnType<typeof phone>) => {
+    try {
+      await p.sync();
+      return 'in';
+    } catch (error) {
+      return error instanceof ApiError && error.status === 401 ? 'out' : 'error';
+    }
+  };
+
+  it('a new recovery code signs out the guest\'s other phones, not this one', async () => {
+    const a = phone();
+    await a.guest('Asha');
+    const first = await a.code();
+    const b = phone();
+    await b.recover(first);
+    expect(await status(a)).toBe('in');
+    await b.code();
+    expect(await status(a)).toBe('out');
+    expect(await status(b)).toBe('in');
+  });
+
+  it('logout-all signs out every phone', async () => {
+    const a = phone();
+    await a.login('asha');
+    const b = phone();
+    await b.login('asha');
+    await a.send('POST', '/auth/logout-all', {});
+    expect(await status(a)).toBe('out');
+    expect(await status(b)).toBe('out');
+  });
+
+  it('logout-all leaves other accounts alone', async () => {
+    const a = phone();
+    await a.login('asha');
+    const c = phone();
+    await c.login('ravi');
+    await a.send('POST', '/auth/logout-all', {});
+    expect(await status(c)).toBe('in');
+  });
+});
+
+describe('session upkeep', () => {
+  it('purgeExpiredSessions removes only the ended ones', async () => {
+    const a = phone();
+    await a.login('asha');
+    db.prepare("INSERT INTO sessions (token_hash, user_id, created_at, expires_at, last_seen_at) VALUES ('old', 1, 0, 1, 0)").run();
+    expect(purgeExpiredSessions(db, Date.now())).toBe(1);
+    expect(count('sessions')).toBe(1);
+  });
+
+  it('linking Google twice at once leaves the first account in place', async () => {
+    const a = phone();
+    await a.guest('Asha');
+    const link = (who: string) => a.send('POST', '/auth/link-google', { credential: who });
+    const results = await Promise.allSettled([link('one'), link('two')]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(count('users')).toBe(1);
+  });
+});
 });

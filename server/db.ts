@@ -83,3 +83,6 @@ export const openDb = (file: string): Db => {
   });
   return db;
 };
+
+/** Sessions past their end are useless; without this they stay in the table for as long as nobody signs in. */
+export const purgeExpiredSessions = (db: Db, now: number) => db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now).changes;

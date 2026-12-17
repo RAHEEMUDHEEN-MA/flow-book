@@ -6,7 +6,7 @@ import rateLimit from '@fastify/rate-limit';
 import serveStatic from '@fastify/static';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import type { Changes } from '../src/lib/store/store';
-import type { Db } from './db';
+import { purgeExpiredSessions, type Db } from './db';
 import type { Verify } from './google';
 import { newCode, hashCode, normalizeCode } from './recovery';
 import { guestBody, linkBody, loginBody, recoverBody, syncBody } from './schema';
@@ -69,6 +69,11 @@ export const buildApp = async ({ db, verify, secureCookie = true, staticDir, tru
     return found;
   };
 
+  /** Ends every session of the user except the one making this request, e.g. after the account's credentials change. */
+  const endOtherSessions = (request: FastifyRequest, userId: number) => {
+    db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(userId, hash(request.cookies[COOKIE] ?? ''));
+  };
+
   // Another site can make a browser send a form, but not a JSON request without permission (CORS), which is never
   // given here. This matters because other subdomains count as the "same site" to the cookie.
   app.addHook('onRequest', async (request, reply) => {
@@ -96,7 +101,7 @@ export const buildApp = async ({ db, verify, secureCookie = true, staticDir, tru
       user.default_book_id = other?.client_id ?? phoneBookId;
       db.prepare('UPDATE users SET default_book_id = ? WHERE id = ?').run(user.default_book_id, user.id);
     }
-    db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(at);
+    purgeExpiredSessions(db, at);
     const token = randomBytes(32).toString('base64url');
     db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)').run(
       hash(token),
@@ -169,6 +174,8 @@ export const buildApp = async ({ db, verify, secureCookie = true, staticDir, tru
     if (!user.is_guest) return reply.code(409).send({ error: 'not-a-guest' });
     const code = newCode();
     db.prepare('UPDATE users SET recovery_hash = ? WHERE id = ?').run(hashCode(code.replace(/-/g, '')), user.id);
+    // A new code is what a guest makes when the old one may be known to someone else: that someone must lose their way in too.
+    endOtherSessions(request, user.id);
     return { code };
   });
 
@@ -189,12 +196,12 @@ export const buildApp = async ({ db, verify, secureCookie = true, staticDir, tru
         return reply.code(401).send({ error: 'bad-credential' });
       }
       if (db.prepare('SELECT 1 FROM users WHERE google_sub = ?').get(google.sub)) return reply.code(409).send({ error: 'google-in-use' });
-      db.prepare('UPDATE users SET google_sub = ?, email = ?, name = ?, is_guest = 0, recovery_hash = NULL WHERE id = ?').run(
-        google.sub,
-        google.email,
-        google.name,
-        user.id,
-      );
+      // The guest was checked before waiting for Google, so another link may have finished since: only a still-guest account changes.
+      const linked = db
+        .prepare('UPDATE users SET google_sub = ?, email = ?, name = ?, is_guest = 0, recovery_hash = NULL WHERE id = ? AND is_guest = 1')
+        .run(google.sub, google.email, google.name, user.id);
+      if (!linked.changes) return reply.code(409).send({ error: 'not-a-guest' });
+      endOtherSessions(request, user.id);
       return accountReply(db.prepare(`${USER} WHERE id = ?`).get(user.id) as User);
     },
   );
@@ -202,6 +209,15 @@ export const buildApp = async ({ db, verify, secureCookie = true, staticDir, tru
   app.post('/api/auth/logout', async (request, reply) => {
     const token = request.cookies[COOKIE];
     if (token) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hash(token));
+    reply.clearCookie(COOKIE, { path: '/api' });
+    return { ok: true };
+  });
+
+  /** Signs the account out on every phone, this one included. */
+  app.post('/api/auth/logout-all', async (request, reply) => {
+    const user = signedIn(request, reply);
+    if (!user) return reply;
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
     reply.clearCookie(COOKIE, { path: '/api' });
     return { ok: true };
   });

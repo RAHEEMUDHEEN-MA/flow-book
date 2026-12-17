@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { buildApp } from './app';
-import { openDb } from './db';
+import { openDb, purgeExpiredSessions } from './db';
 import { googleVerifier } from './google';
 
 const env = process.env;
@@ -20,6 +20,10 @@ const app = await buildApp({
   trustProxy: production ? 'loopback, uniquelocal' : false,
   logger: true,
 });
+
+purgeExpiredSessions(db, Date.now());
+const purger = setInterval(() => purgeExpiredSessions(db, Date.now()), 6 * 3_600_000);
+purger.unref();
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
