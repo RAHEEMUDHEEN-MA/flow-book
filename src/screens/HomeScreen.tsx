@@ -253,7 +253,7 @@ export function HomeScreen(): ReactElement {
 
         {other ? (
           <form className="other-form" onSubmit={submitOther}>
-            <input value={word} onChange={(e) => setWord(e.target.value)} placeholder="What for?" aria-label="What was it for" maxLength={200} autoFocus autoComplete="off" autoCapitalize="none" enterKeyHint="done" />
+            <input className="ui-input" value={word} onChange={(e) => setWord(e.target.value)} placeholder="What for?" aria-label="What was it for" maxLength={200} autoFocus autoComplete="off" autoCapitalize="none" enterKeyHint="done" />
             <Button onClick={() => setOther(false)}>Back</Button>
             <Button kind="primary" type="submit">
               Save
@@ -261,9 +261,9 @@ export function HomeScreen(): ReactElement {
           </form>
         ) : (
           <>
-            <div className="home-chips">
+            <div className="ui-chip-row">
               <Chip word="Other…" other className="ui-chip-pill" icon={<Icon name="plus" size={16} />} onClick={() => (paise ? setOther(true) : setError('Type an amount first'))} />
-              {words.length === 0 && <span className="home-chips-hint">{income && digits ? 'Income you name shows up here' : 'Words you use often show up here'}</span>}
+              {words.length === 0 && <span className="ui-chip-row-hint">{income && digits ? 'Income you name shows up here' : 'Words you use often show up here'}</span>}
               {words.map((w) => (
                 <Chip
                   key={w.word}
@@ -298,7 +298,7 @@ export function HomeScreen(): ReactElement {
             <span className="home-panel-head">
               <span className="home-panel-title">Entries</span>
               <span className="home-panel-sum">
-                {entries.length ? `${count} today · ${entries.length} in all` : ''}
+                {entries.length ? (count === entries.length ? `${count} today` : `${count} today · ${entries.length} in all`) : ''}
               </span>
             </span>
           }

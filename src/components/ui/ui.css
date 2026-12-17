@@ -47,7 +47,7 @@
 .ui-key::before { content: ''; position: absolute; inset: 4px 14px; z-index: -1; border-radius: var(--radius-full); background: var(--ink); opacity: 0; transition: opacity 400ms ease-out; }
 .ui-key:active:not(:disabled)::before, .ui-key[data-state='pressed']::before { opacity: 0.1; transition-duration: 0ms; }
 .ui-key svg { color: var(--ink-2); }
-.ui-save { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 20px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); color: var(--ink-2); font-size: var(--text-m); font-weight: var(--weight-heavy); transition: transform var(--dur-press) var(--ease-out), color 200ms; }
+.ui-save { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 20px; background: color-mix(in srgb, var(--ink) 7%, var(--bg)); color: var(--ink-2); font-size: var(--text-m); font-weight: var(--weight-heavy); transition: transform var(--dur-press) var(--ease-out), color 200ms; }
 .ui-save::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--accent); opacity: 0; transition: opacity 220ms ease-out; }
 .ui-save[data-ready] { color: var(--on-accent); box-shadow: none; }
 .ui-save[data-ready]::before { opacity: 1; }
@@ -59,6 +59,14 @@
 .ui-chip small { font-size: var(--text-s); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .ui-chip-other { border-style: dashed; color: var(--ink-2); }
 .ui-chip[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+/* Chip row: usual words in a line that scrolls sideways. That clips whatever is drawn outside the chips, so the row is padded
+   to give their outline room, and the negative margin gives the space back. */
+.ui-chip-row { display: flex; gap: 6px; padding: var(--space-2) var(--space-4) var(--space-3); margin: calc(-1 * var(--space-2)) 0 calc(-1 * var(--space-3)); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.ui-chip-row::-webkit-scrollbar { display: none; }
+.ui-chip-row-hint { flex: none; align-self: center; padding-left: var(--space-2); font-size: var(--text-s); color: var(--ink-2); white-space: nowrap; }
+.ui-chip-pill { flex: none; flex-direction: row; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3); font-size: 0.9375rem; border: 0; border-radius: var(--radius-full); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.05); }
+.ui-chip-pill small { margin-left: 2px; font-size: 0.75rem; }
 
 /* Rows and day totals */
 .ui-rows { list-style: none; margin: 0; padding: 0 var(--space-4); }

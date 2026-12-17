@@ -10,14 +10,13 @@
 .home-top { position: absolute; z-index: 5; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: calc(var(--safe-top) + 10px) var(--space-4) 0; }
 .home-book { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 40px; max-width: 70%; padding: 0 var(--space-3) 0 var(--space-4); border-radius: var(--radius-full); background: var(--surface); box-shadow: 0 0 0 1px var(--line); font-weight: var(--weight-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px var(--line); font-weight: var(--weight-heavy); }
-.home-main { position: absolute; inset: 0 0 var(--peek) 0; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-2); padding: calc(var(--safe-top) + 54px) 0 var(--space-2); overflow: hidden; }
+.home-main { position: absolute; inset: 0 0 var(--peek) 0; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-3); padding: calc(var(--safe-top) + 60px) 0 var(--space-2); overflow: hidden; transition: opacity 260ms ease-out; }
 .home-main > * { flex: none; }
 .home-typing-word .home-main { bottom: 0; justify-content: flex-start; padding-top: calc(var(--safe-top) + 76px); }
 .home .ui-amount { padding: 0 var(--space-4); }
 /* Spare height goes around the amount, not above it: the total sits in the middle of the room between the header and the chips, and the chips and keypad keep a steady gap below it. */
 .home-main > .ui-amount { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
 .home-typing-word .home-main > .ui-amount { flex: none; }
-.home-main { gap: var(--space-3); }
 .home { --text-hero: 4.25rem; }
 .home .ui-amount-value { height: 4.5rem; line-height: 4.5rem; }
 .home .ui-amount-under { min-height: 28px; }
@@ -26,22 +25,18 @@
 .home-main > .ui-status { min-height: 36px; padding-top: 4px; padding-bottom: 4px; }
 .home-main > .ui-save { margin: 0 var(--space-4); width: auto; }
 .home-main > .ui-status, .home-main > .ui-undo-bar, .home-main > .other-form { margin-left: var(--space-4); margin-right: var(--space-4); }
-/* The row scrolls sideways, which clips whatever is drawn outside the chips. Padding gives their outline and shadow room, and the negative margin gives the space back. */
-.home-chips { display: flex; gap: var(--space-2); padding: var(--space-2) var(--space-4) var(--space-3); margin: calc(-1 * var(--space-2)) 0 calc(-1 * var(--space-3)); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
-.home-chips-hint { flex: none; align-self: center; padding-left: var(--space-2); font-size: var(--text-s); color: var(--ink-2); white-space: nowrap; }
-.home-chips::-webkit-scrollbar { display: none; }
-.home-chips .ui-chip-pill { flex: none; }
-.ui-chip.ui-chip-pill { flex-direction: row; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3); font-size: 0.9375rem; border: 0; border-radius: var(--radius-full); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.05); }
-.ui-chip.ui-chip-pill small { margin-left: 2px; font-size: 0.75rem; }
-.home-chips { gap: 6px; }
 .home-panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
-.home-panel-title { font-weight: var(--weight-heavy); font-size: var(--text-l); }
+.home-panel-title { font-weight: var(--weight-heavy); font-size: 1.0625rem; }
 .home-panel-sum { color: var(--ink-2); font-size: var(--text-s); font-variant-numeric: tabular-nums; }
 .other-form { display: flex; gap: var(--space-2); }
-.other-form input { flex: 1; min-width: 0; height: var(--control); padding: 0 var(--space-4); font: inherit; font-size: var(--text-l); color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); outline: none; }
-.other-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.other-form .ui-input { flex: 1; }
 .other-form .ui-btn { min-height: var(--control); }
-/* Short phones: the reminder waits for More, so the pad keeps its full size. */
-@media (max-height: 700px) { .home-main > .ui-status { display: none; } }
-.home-main { transition: opacity 260ms ease-out; }
+/* Short phones: the reminder waits for More, and the total gives up some height, so the pad keeps its size. */
+@media (max-height: 700px) {
+  .home-main > .ui-status { display: none; }
+  .home { --text-hero: 3.75rem; }
+  .home .ui-amount-value { height: 4rem; line-height: 4rem; }
+  .home .ui-amount-under { min-height: 24px; }
+  .home-main { gap: var(--space-2); }
+}
 .home[data-detent='full'] .home-main { opacity: 0; pointer-events: none; }
