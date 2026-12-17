@@ -42,6 +42,11 @@ export function useSwipeRow({ onDelete, onEdit }: { onDelete?: () => void; onEdi
     el.style.transition = animate ? 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)' : 'none';
     el.style.transform = x ? `translateX(${x}px)` : '';
     if (del.current) del.current.style.width = `${Math.max(REVEAL, -x) - GAP}px`;
+    const row = root.current;
+    if (row) {
+      row.style.setProperty('--p', String(Math.min(1, Math.abs(x) / REVEAL)));
+      row.toggleAttribute('data-armed', Boolean(onDelete) && x <= -(row.offsetWidth * COMMIT));
+    }
   };
 
   const settle = (next: Rest) => {

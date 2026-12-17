@@ -1,4 +1,4 @@
-import type { Dispatch, ReactElement, SetStateAction } from 'react';
+import type { Dispatch, ReactElement, ReactNode, SetStateAction } from 'react';
 import { pressKey } from './keypadInput';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0'];
@@ -13,6 +13,7 @@ export function Keypad({
   ready,
   saveLabel = 'Save',
   disabled = false,
+  lead,
 }: {
   /** Given as a change to the latest digits, so taps faster than a redraw are not lost. */
   onChange: Dispatch<SetStateAction<string>>;
@@ -20,6 +21,8 @@ export function Keypad({
   ready: boolean;
   saveLabel?: string;
   disabled?: boolean;
+  /** Sits beside Save, in the same row: what the save goes into. */
+  lead?: ReactNode;
 }): ReactElement {
   return (
     <>
@@ -36,9 +39,12 @@ export function Keypad({
           </svg>
         </button>
       </div>
-      <button type="button" className="ui-save" data-ready={ready || undefined} disabled={disabled} onClick={onSave}>
-        {saveLabel}
-      </button>
+      <div className="ui-save-row">
+        {lead}
+        <button type="button" className="ui-save" data-ready={ready || undefined} disabled={disabled} onClick={onSave}>
+          {saveLabel}
+        </button>
+      </div>
     </>
   );
 }
