@@ -7,7 +7,7 @@ export function DayTotal({ label, spent, income }: { label: string; spent: strin
       <span>{label}</span>
       <span className="ui-day-sums">
         {income && <span className="ui-income">+{income}</span>}
-        <span>{spent === null ? '' : `${spent} spent`}</span>
+        <span>{spent ? `${spent} spent` : ''}</span>
       </span>
     </h2>
   );
