@@ -104,7 +104,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   return createPortal(
     <>
       <div className="ui-scrim" ref={scrim} onClick={() => Date.now() - openedAt.current > SETTLE_MS && onClose()} />
-      <div className="ui-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={panel}>
+      <div className="ui-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={panel} onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 4)}>
         <div className="ui-grip" />
         <div className="ui-sheet-head">
           <h2>{title}</h2>
